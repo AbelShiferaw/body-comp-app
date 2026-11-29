@@ -9,6 +9,8 @@ import 'package:app_core/app_core.dart';
 import 'package:body_mapping/body_mapping.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart'
+    show FutureProviderFamily, NotifierProviderFamily;
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _log = AppLogger('body');
@@ -92,40 +94,66 @@ final bodyProportionsProvider = FutureProvider<Map<Proportion, double>>((
 /// The two end shapes the renderer blends between, for the compared scans.
 typedef BodyShapes = ({ScanPair pair, BodyGeometry a, BodyGeometry b});
 
+/// Which screen a body belongs to. Each keeps its own compared scans,
+/// blend, view mode and open part, so scrubbing on Progress never moves the
+/// body on Home.
+enum BodyScope {
+  /// Home: the latest scan, compared with the previous one.
+  home,
+
+  /// Progress: any two scans, the first and latest by default.
+  progress,
+}
+
 /// Shapes for the current pair. Recomputed only when the pair, the
 /// exaggerate toggle or the body's frame changes, never while scrubbing.
-final bodyShapesProvider = FutureProvider<BodyShapes?>((ref) async {
-  final scans = await ref.watch(bodyScansProvider.future);
-  final view = ref.watch(
-    bodyViewControllerProvider.select(
-      (s) => (from: s.fromId, to: s.toId, exaggerate: s.exaggerate),
-    ),
-  );
-  final pair = resolvePair(
-    scans,
-    BodyViewState(fromId: view.from, toId: view.to),
-  );
-  if (pair == null) return null;
-  final mapper = await ref.watch(bodyMapperProvider.future);
-  final proportions = await ref.watch(bodyProportionsProvider.future);
-  final sw = Stopwatch()..start();
-  final w = mapper.pairWeights(
-    pair.from,
-    pair.to,
-    gain: view.exaggerate ? BodyViewState.exaggerateGain : 1,
-  );
-  final a = mapper.geometryFor(w.from, proportions: proportions);
-  final b = identical(pair.from, pair.to)
-      ? a
-      : mapper.geometryFor(w.to, proportions: proportions);
-  _log.debug('Shaped scan pair in ${sw.elapsedMilliseconds} ms');
-  return (pair: pair, a: a, b: b);
-});
+final FutureProviderFamily<BodyShapes?, BodyScope> bodyShapesProvider =
+    FutureProvider.family<BodyShapes?, BodyScope>((ref, scope) async {
+      final scans = await ref.watch(bodyScansProvider.future);
+      final view = ref.watch(
+        bodyViewControllerProvider(scope).select(
+          (s) => (
+            from: s.fromId,
+            to: s.toId,
+            fromFirst: s.fromFirst,
+            exaggerate: s.exaggerate,
+          ),
+        ),
+      );
+      final pair = resolvePair(
+        scans,
+        BodyViewState(
+          fromId: view.from,
+          toId: view.to,
+          fromFirst: view.fromFirst,
+        ),
+      );
+      if (pair == null) return null;
+      final mapper = await ref.watch(bodyMapperProvider.future);
+      final proportions = await ref.watch(bodyProportionsProvider.future);
+      final sw = Stopwatch()..start();
+      final w = mapper.pairWeights(
+        pair.from,
+        pair.to,
+        gain: view.exaggerate ? BodyViewState.exaggerateGain : 1,
+      );
+      final a = mapper.geometryFor(w.from, proportions: proportions);
+      final b = identical(pair.from, pair.to)
+          ? a
+          : mapper.geometryFor(w.to, proportions: proportions);
+      _log.debug('Shaped scan pair in ${sw.elapsedMilliseconds} ms');
+      return (pair: pair, a: a, b: b);
+    });
 
-/// UI state of the body screen.
+/// UI state of one screen's body ([BodyScope]).
 class BodyViewController extends Notifier<BodyViewState> {
+  new(this.scope);
+
+  final BodyScope scope;
+
   @override
-  BodyViewState build() => const BodyViewState();
+  BodyViewState build() =>
+      BodyViewState(fromFirst: scope == BodyScope.progress);
 
   void setMode(BodyViewMode mode) => state = state.copyWith(mode: mode);
 
@@ -157,8 +185,11 @@ class BodyViewController extends Notifier<BodyViewState> {
   }
 }
 
-final bodyViewControllerProvider =
-    NotifierProvider<BodyViewController, BodyViewState>(BodyViewController.new);
+final NotifierProviderFamily<BodyViewController, BodyViewState, BodyScope>
+bodyViewControllerProvider =
+    NotifierProvider.family<BodyViewController, BodyViewState, BodyScope>(
+      BodyViewController.new,
+    );
 
 /// Remembers the body look settings across launches.
 abstract interface class BodyStyleStore {

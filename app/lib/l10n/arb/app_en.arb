@@ -51,7 +51,6 @@
     "tabProgress": "Progress",
     "tabScans": "Scans",
     "tabProfile": "Profile",
-    "progressComingSoon": "Watch your body change from one scan to the next. Coming soon.",
     "scansComingSoon": "Every scan you've imported, with its full numbers. Coming soon.",
     "homeNewScans": "{count, plural, =1{1 new scan} other{{count} new scans}}",
     "@homeNewScans": {
@@ -226,5 +225,152 @@
             }
         }
     },
-    "revealFinish": "Explore my body"
+    "revealFinish": "Explore my body",
+    "progressShare": "Share time-lapse",
+    "@progressShare": {
+        "description": "Progress header button. The video export is not built yet."
+    },
+    "progressShareSoon": "Time-lapse videos are coming soon",
+    "@progressShareSoon": {
+        "description": "Snackbar after tapping Share time-lapse, until the export ships"
+    },
+    "progressFrom": "From",
+    "@progressFrom": {
+        "description": "Label of the earlier scan picker on Progress"
+    },
+    "progressTo": "To",
+    "@progressTo": {
+        "description": "Label of the later scan picker on Progress"
+    },
+    "progressPickFrom": "Compare from",
+    "@progressPickFrom": {
+        "description": "Title of the sheet that picks the earlier scan"
+    },
+    "progressPickTo": "Compare to",
+    "@progressPickTo": {
+        "description": "Title of the sheet that picks the later scan"
+    },
+    "progressKindDexa": "DEXA",
+    "@progressKindDexa": {
+        "description": "A scan from a DEXA provider, in the scan picker"
+    },
+    "progressKindEstimate": "Photo estimate",
+    "@progressKindEstimate": {
+        "description": "A body-fat estimate from photos, in the scan picker"
+    },
+    "progressPlay": "Play the change",
+    "@progressPlay": {
+        "description": "Play button that morphs the body from the earlier scan to the later one"
+    },
+    "progressPause": "Pause",
+    "@progressPause": {
+        "description": "Pauses the morph"
+    },
+    "progressSlider": "Blend between the two scans",
+    "@progressSlider": {
+        "description": "Semantics label of the morph slider"
+    },
+    "progressEmptyTitle": "Your progress starts with a DEXA scan",
+    "@progressEmptyTitle": {
+        "description": "Progress with no scans"
+    },
+    "progressEmptyBody": "After two scans you can watch your body change between them, and see what moved.",
+    "@progressEmptyBody": {
+        "description": "Progress with no scans"
+    },
+    "progressOneScan": "Your next scan shows up here next to this one, so you can watch your body change.",
+    "@progressOneScan": {
+        "description": "Progress with one scan"
+    },
+    "progressTrend": "{count, plural, =1{Body fat, 1 scan} other{Body fat, {count} scans}}",
+    "@progressTrend": {
+        "description": "Title of the body fat chart over every scan",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "progressTrendSemantics": "Body fat over your scans, from {first} to {last}",
+    "@progressTrendSemantics": {
+        "description": "Semantics label of the body fat chart",
+        "placeholders": {
+            "first": {
+                "type": "String"
+            },
+            "last": {
+                "type": "String"
+            }
+        }
+    },
+    "progressMilestones": "Milestones",
+    "@progressMilestones": {
+        "description": "Game mode: title of the milestones card"
+    },
+    "progressMilestonesReached": "{reached} of {total} reached",
+    "@progressMilestonesReached": {
+        "description": "Game mode: milestone count",
+        "placeholders": {
+            "reached": {
+                "type": "int"
+            },
+            "total": {
+                "type": "int"
+            }
+        }
+    },
+    "milestoneLeanUp": "Lean +{amount} {unit}",
+    "@milestoneLeanUp": {
+        "description": "Milestone: lean mass up since the first DEXA scan",
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            },
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "milestoneBodyFatDown": "{amount, plural, =1{Body fat −1 pt} other{Body fat −{amount} pts}}",
+    "@milestoneBodyFatDown": {
+        "description": "Milestone: body fat down, in percentage points",
+        "placeholders": {
+            "amount": {
+                "type": "int"
+            }
+        }
+    },
+    "milestoneVisceralDown": "Visceral −{amount} {unit}",
+    "@milestoneVisceralDown": {
+        "description": "Milestone: visceral fat down",
+        "placeholders": {
+            "amount": {
+                "type": "String"
+            },
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "milestoneScans": "{count} DEXA scans",
+    "@milestoneScans": {
+        "description": "Milestone: number of DEXA scans",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "milestoneReached": "reached",
+    "@milestoneReached": {
+        "description": "Semantics: a milestone that is reached"
+    },
+    "milestoneNotYet": "not reached yet",
+    "@milestoneNotYet": {
+        "description": "Semantics: a milestone that is not reached yet"
+    },
+    "metricVisceralFat": "Visceral fat",
+    "@metricVisceralFat": {
+        "description": "Change card on Progress"
+    }
 }

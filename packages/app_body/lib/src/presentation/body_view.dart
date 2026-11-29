@@ -21,17 +21,25 @@ import 'package:material_ui/material_ui.dart';
 /// character on a game's select screen; it pauses while touched or while a
 /// part is open, and stays still when the phone asks for reduced motion.
 ///
-/// With [showCompare], it also shows the scan-to-scan slider with play and
-/// the ×3 exaggerate button. Home leaves them off (the basic look); they
-/// belong on the Progress screen.
+/// Each screen passes its [scope], so its compared scans and blend are its
+/// own. Progress picks the scans and drives the blend itself (pickers,
+/// slider, play), and turns on [showExaggerate] for the ×3 button; Home
+/// leaves it off (the basic look).
 class BodyView extends ConsumerStatefulWidget {
-  const new({this.emptyMessage, this.showCompare = false, super.key});
+  const new({
+    this.scope = BodyScope.home,
+    this.emptyMessage,
+    this.showExaggerate = false,
+    super.key,
+  });
+
+  final BodyScope scope;
 
   /// Shown when there are no scans yet.
   final String? emptyMessage;
 
-  /// Shows the compare controls (timeline, play, ×3).
-  final bool showCompare;
+  /// Shows the ×3 exaggerate button.
+  final bool showExaggerate;
 
   @override
   ConsumerState<BodyView> createState() => _BodyViewState();
@@ -52,8 +60,7 @@ class _BodyViewState extends ConsumerState<BodyView>
   /// The shapes to draw. The listener below only sees changes, so shapes that
   /// were already loaded before this view mounted (another screen read them
   /// first) come from the provider directly.
-  BodyShapes? get _shapes =>
-      _latestShapes ?? ref.read(bodyShapesProvider).value;
+  BodyShapes? get _shapes => _latestShapes ?? ref.read(_shapesProvider).value;
   CameraPose _pose = (azimuth: 0, zoom: 1);
   double _zoomAtScaleStart = 1;
   Size _viewSize = Size.zero;
@@ -65,8 +72,12 @@ class _BodyViewState extends ConsumerState<BodyView>
   Duration? _spinLast;
   Duration _spinResumeAt = Duration.zero;
 
-  BodyViewController get _controller =>
-      ref.read(bodyViewControllerProvider.notifier);
+  NotifierProvider<BodyViewController, BodyViewState> get _viewProvider =>
+      bodyViewControllerProvider(widget.scope);
+  FutureProvider<BodyShapes?> get _shapesProvider =>
+      bodyShapesProvider(widget.scope);
+
+  BodyViewController get _controller => ref.read(_viewProvider.notifier);
 
   @override
   void initState() {
@@ -143,7 +154,7 @@ class _BodyViewState extends ConsumerState<BodyView>
       _controller.setT(Curves.easeInOut.transform(_play.value));
 
   void _playMorph() {
-    final t = ref.read(bodyViewControllerProvider).t;
+    final t = ref.read(_viewProvider).t;
     _play.forward(from: t >= 1 ? 0 : t);
   }
 
@@ -152,7 +163,7 @@ class _BodyViewState extends ConsumerState<BodyView>
     final r = _renderer;
     final shapes = _shapes;
     if (r == null || shapes == null) return;
-    final view = ref.read(bodyViewControllerProvider);
+    final view = ref.read(_viewProvider);
     r
       ..setShapes(shapes.a, shapes.b)
       ..setT(view.t)
@@ -200,19 +211,19 @@ class _BodyViewState extends ConsumerState<BodyView>
     super.didChangeDependencies();
     _renderer?.setBrightness(Theme.of(context).brightness);
     // The neutral heatmap color follows the look.
-    _pushColors(ref.read(bodyViewControllerProvider));
+    _pushColors(ref.read(_viewProvider));
   }
 
   @override
   Widget build(BuildContext context) {
     ref
-      ..listen(bodyShapesProvider, (_, next) {
+      ..listen(_shapesProvider, (_, next) {
         final shapes = next.value;
         if (shapes == null) return;
         _latestShapes = shapes;
         _pushAll();
       })
-      ..listen(bodyViewControllerProvider, (prev, next) {
+      ..listen(_viewProvider, (prev, next) {
         final r = _renderer;
         if (r == null) return;
         if (prev?.t != next.t) r.setT(next.t);
@@ -224,7 +235,7 @@ class _BodyViewState extends ConsumerState<BodyView>
       })
       ..listen(bodyStyleProvider, (prev, s) {
         _renderer?.setStyle(s);
-        _pushColors(ref.read(bodyViewControllerProvider));
+        _pushColors(ref.read(_viewProvider));
         // Leaving game mode: face front again after the turntable.
         if (prev == BodyStyle.hologram && s != BodyStyle.hologram) {
           setState(() => _pose = (azimuth: 0, zoom: _pose.zoom));
@@ -241,7 +252,7 @@ class _BodyViewState extends ConsumerState<BodyView>
             after.isEmpty) {
           return;
         }
-        if (after.last.id != before.last.id) {
+        if (widget.scope == BodyScope.home && after.last.id != before.last.id) {
           _controller.showNewScan(after);
           _playMorph();
         }
@@ -249,8 +260,8 @@ class _BodyViewState extends ConsumerState<BodyView>
 
     final tokens = context.tokens;
     final scans = ref.watch(bodyScansProvider);
-    final shapes = ref.watch(bodyShapesProvider);
-    final view = ref.watch(bodyViewControllerProvider);
+    final shapes = ref.watch(_shapesProvider);
+    final view = ref.watch(_viewProvider);
     final style = ref.watch(bodyStyleProvider);
     final asset = ref.watch(bodyAssetProvider);
     // Kept warm so the first tap can pick.
@@ -353,7 +364,7 @@ class _BodyViewState extends ConsumerState<BodyView>
               Positioned.fill(child: _scene()),
               if (view.selected == null && math.cos(_pose.azimuth).abs() > 0.6)
                 Positioned.fill(child: _pins(pair, view)),
-              if (widget.showCompare)
+              if (widget.showExaggerate)
                 Positioned(
                   right: AppSpacing.sm,
                   top: AppSpacing.xs,
@@ -393,19 +404,6 @@ class _BodyViewState extends ConsumerState<BodyView>
           ),
           child: _ModeBar(view: view, controller: _controller),
         ),
-        if (widget.showCompare)
-          _Timeline(
-            scans: ref.watch(bodyScansProvider).value ?? const [],
-            pair: pair,
-            t: view.t,
-            onT: (t) {
-              _play.stop();
-              _controller.setT(t);
-            },
-            onPlay: _playMorph,
-            onCompare: (from, to) =>
-                _controller.compare(fromId: from.id, toId: to.id),
-          ),
       ],
     );
   }
@@ -495,7 +493,7 @@ class _BodyViewState extends ConsumerState<BodyView>
       r.rayAt(point, _viewSize),
       shapes.a,
       shapes.b,
-      ref.read(bodyViewControllerProvider).t,
+      ref.read(_viewProvider).t,
     );
     _controller.select(part);
   }
@@ -799,114 +797,6 @@ class _PartCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Timeline extends StatelessWidget {
-  const new({
-    required this.scans,
-    required this.pair,
-    required this.t,
-    required this.onT,
-    required this.onPlay,
-    required this.onCompare,
-  });
-
-  final List<BodyScan> scans;
-  final ScanPair pair;
-  final double t;
-  final ValueChanged<double> onT;
-  final VoidCallback onPlay;
-  final void Function(BodyScan from, BodyScan to) onCompare;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final textTheme = Theme.of(context).textTheme;
-    Widget picker(BodyScan value, ValueChanged<BodyScan> onChanged, Key key) =>
-        DropdownButton<BodyScan>(
-          key: key,
-          value: value,
-          isExpanded: true,
-          underline: const SizedBox.shrink(),
-          style: textTheme.labelLarge?.copyWith(color: tokens.textPrimary),
-          dropdownColor: tokens.surface,
-          items: [
-            for (final s in scans)
-              DropdownMenuItem(value: s, child: Text(shortDate(s.scannedAt))),
-          ],
-          onChanged: (s) {
-            if (s != null) onChanged(s);
-          },
-        );
-
-    final single = scans.length < 2;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surface.withValues(alpha: 0.7),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.lg),
-        ),
-      ),
-      child: single
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Text(
-                shortDate(pair.to.scannedAt),
-                style: textTheme.labelLarge?.copyWith(
-                  color: tokens.textPrimary,
-                ),
-              ),
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: picker(
-                        pair.from,
-                        (s) => onCompare(s, pair.to),
-                        const Key('body_from'),
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward, color: tokens.textSecondary),
-                    Flexible(
-                      child: picker(
-                        pair.to,
-                        (s) => onCompare(pair.from, s),
-                        const Key('body_to'),
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Slider(
-                        key: const Key('body_slider'),
-                        value: t,
-                        onChanged: onT,
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('body_play'),
-                      tooltip: 'Play the change',
-                      icon: Icon(Icons.play_arrow, color: tokens.textPrimary),
-                      onPressed: onPlay,
-                    ),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 }

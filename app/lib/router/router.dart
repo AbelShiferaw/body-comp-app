@@ -7,6 +7,7 @@ import 'package:body_comp/onboarding/onboarding_page.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/profile/presentation/profile_providers.dart';
 import 'package:body_comp/profile/presentation/profile_setup_page.dart';
+import 'package:body_comp/progress/progress_page.dart';
 import 'package:body_comp/settings/settings_page.dart';
 import 'package:body_comp/shell/app_shell.dart';
 import 'package:body_comp/shell/coming_soon_page.dart';
@@ -70,14 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => AppShell(shell),
         branches: [
           _tab(Routes.home, (_) => const HomePage()),
-          _tab(
-            Routes.progress,
-            (context) => ComingSoonPage(
-              title: context.l10n.tabProgress,
-              body: context.l10n.progressComingSoon,
-              icon: Icons.trending_up,
-            ),
-          ),
+          _tab(Routes.progress, (_) => const ProgressPage()),
           _tab(
             Routes.scans,
             (context) => ComingSoonPage(

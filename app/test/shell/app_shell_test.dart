@@ -1,8 +1,8 @@
 import 'package:app_auth/app_auth.dart';
 import 'package:app_body/app_body.dart';
 import 'package:body_comp/home/home_page.dart';
+import 'package:body_comp/progress/progress_page.dart';
 import 'package:body_comp/settings/settings_page.dart';
-import 'package:body_comp/shell/coming_soon_page.dart';
 import 'package:body_mapping/fixtures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +27,7 @@ void main() {
       await tester.tap(find.byKey(const Key('tab_progress')));
       await tester.pumpAndSettle();
       expect(find.text('Progress'), findsNWidgets(2));
-      expect(find.byType(ComingSoonPage), findsOne);
+      expect(find.byType(ProgressPage), findsOne);
 
       await tester.tap(find.byKey(const Key('tab_scans')));
       await tester.pumpAndSettle();
