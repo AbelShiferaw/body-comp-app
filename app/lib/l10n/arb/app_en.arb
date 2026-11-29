@@ -52,7 +52,153 @@
     "tabScans": "Scans",
     "tabProfile": "Profile",
     "progressComingSoon": "Watch your body change from one scan to the next. Coming soon.",
-    "scansComingSoon": "Every scan you've imported, with its full numbers. Coming soon.",
+    "scansCount": "{count, plural, =1{1 scan} other{{count} scans}}",
+    "@scansCount": {
+        "description": "Above the scan list",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "scansEmptyTitle": "No scans yet",
+    "scansEmptyBody": "Connect your DEXA provider and every scan you've had lands here, with all its numbers.",
+    "scanDate": "{date}",
+    "@scanDate": {
+        "description": "A scan's date, e.g. 'Nov 9, 2026'",
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "yMMMd"
+            }
+        }
+    },
+    "scanSourceBodyspec": "BodySpec · DEXA",
+    "scanSourceFitnescity": "Fitnescity · DEXA",
+    "scanSourcePdf": "DEXA report",
+    "scanSourceManual": "Entered by you",
+    "scanNeedsReviewTitle": "We couldn't read this scan",
+    "scanNeedsReviewBody": "Its numbers didn't pass our checks, so it isn't shown on your body.",
+    "scanChangeSince": "Changes are since your {date} scan.",
+    "@scanChangeSince": {
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "yMMMd"
+            }
+        }
+    },
+    "scanFirst": "Your first scan: nothing to compare with yet.",
+    "scanChangePoints": "{sign}{value} pts",
+    "@scanChangePoints": {
+        "description": "Change of a percentage, e.g. '▼ 1.3 pts'",
+        "placeholders": {
+            "sign": {
+                "type": "String"
+            },
+            "value": {
+                "type": "String"
+            }
+        }
+    },
+    "scanChangeUnit": "{sign}{value} {unit}",
+    "@scanChangeUnit": {
+        "description": "Change of a mass, e.g. '▲ 2.1 lb'",
+        "placeholders": {
+            "sign": {
+                "type": "String"
+            },
+            "value": {
+                "type": "String"
+            },
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "scanNoChange": "no change",
+    "metricWeight": "Weight",
+    "metricBoneMass": "Bone mass",
+    "metricVisceralFat": "Visceral fat",
+    "metricAgRatio": "A/G ratio",
+    "@metricAgRatio": {
+        "description": "Android to gynoid fat ratio (belly vs hips fat)"
+    },
+    "scanTotalsSection": "Totals",
+    "scanRegionsSection": "By region",
+    "scanRegionColumn": "Region",
+    "scanFatPctColumn": "Fat %",
+    "scanFatColumn": "Fat",
+    "scanLeanColumn": "Lean",
+    "regionLeftArm": "Left arm",
+    "regionRightArm": "Right arm",
+    "regionTrunk": "Trunk",
+    "regionLeftLeg": "Left leg",
+    "regionRightLeg": "Right leg",
+    "regionAndroid": "Android",
+    "@regionAndroid": {
+        "description": "DEXA's belly region"
+    },
+    "regionGynoid": "Gynoid",
+    "@regionGynoid": {
+        "description": "DEXA's hips region"
+    },
+    "regionHead": "Head",
+    "scanRegionsHelp": "Masses in {unit}. Android is your belly, gynoid your hips. Head is worked out from your totals.",
+    "@scanRegionsHelp": {
+        "placeholders": {
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "scanBoneSection": "Bone density",
+    "scanBoneSiteColumn": "Site",
+    "scanBmdColumn": "g/cm²",
+    "scanTScoreColumn": "T-score",
+    "scanZScoreColumn": "Z-score",
+    "boneSiteTotal": "Total body",
+    "boneSiteSpine": "Spine",
+    "scanPercentilesSection": "Compared with others",
+    "scanPercentile": "Percentile {value}",
+    "@scanPercentile": {
+        "placeholders": {
+            "value": {
+                "type": "int"
+            }
+        }
+    },
+    "scanReferenceGroup": "Against {group}, as your provider reports it.",
+    "@scanReferenceGroup": {
+        "placeholders": {
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "percentileBodyFat": "Body fat",
+    "percentileLeanMassIndex": "Lean mass index",
+    "scanRmrSection": "Resting metabolic rate",
+    "scanRmrHelp": "Calories your body burns at rest, by formula, as your provider estimates them.",
+    "scanKcalPerDay": "{kcal} kcal/day",
+    "@scanKcalPerDay": {
+        "placeholders": {
+            "kcal": {
+                "type": "int",
+                "format": "decimalPattern"
+            }
+        }
+    },
+    "rmrCunningham": "Cunningham",
+    "rmrKatchMcArdle": "Katch-McArdle",
+    "rmrMifflinStJeor": "Mifflin-St Jeor",
+    "rmrHarrisBenedict": "Harris-Benedict",
+    "scanDelete": "Delete this scan",
+    "scanDeleteTitle": "Delete this scan?",
+    "scanDeleteBody": "This removes the scan and all its numbers from the app, and Refresh won't import it again. It stays in your DEXA provider's account.",
+    "scanDeleteConfirm": "Delete",
+    "scanDeleted": "Scan deleted",
+    "scanNotFound": "This scan isn't here anymore.",
     "homeNewScans": "{count, plural, =1{1 new scan} other{{count} new scans}}",
     "@homeNewScans": {
         "description": "After Refresh imported scans",

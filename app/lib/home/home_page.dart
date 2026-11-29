@@ -1,15 +1,14 @@
 import 'dart:async';
 
 import 'package:app_body/app_body.dart';
-import 'package:app_core/app_core.dart';
 import 'package:app_dexa_sync/app_dexa_sync.dart';
-import 'package:app_scans/app_scans.dart';
 import 'package:app_ui/app_ui.dart';
 import 'package:body_comp/home/home_summary.dart';
 import 'package:body_comp/l10n/l10n.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/profile/presentation/profile_providers.dart';
 import 'package:body_comp/router/router.dart';
+import 'package:body_comp/sync/refresh_scans.dart';
 import 'package:body_mapping/body_mapping.dart' show Mass;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,43 +37,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// then reloads. Without a link it just reloads what is stored.
   Future<void> _refresh() async {
     setState(() => _refreshing = true);
-    final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String text, {SnackBarAction? action}) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
     try {
-      final link = await ref.read(dexaSyncProvider.future);
-      if (link.canRefresh) {
-        // A run that changed scans reloads them app-wide (sync wiring).
-        final result = await ref.read(dexaSyncProvider.notifier).refresh();
-        say(
-          result.added > 0
-              ? l10n.homeNewScans(result.added)
-              : l10n.homeNoNewScans,
-        );
-      } else {
-        ref
-          ..invalidate(scansProvider)
-          ..invalidate(currentMeasurementsProvider);
-      }
-      await ref.read(bodyScansProvider.future);
-    } on AppException catch (e) {
-      if (!mounted) return;
-      final signIn =
-          e.code == SyncErrorCodes.providerReauth ||
-          e.code == SyncErrorCodes.notLinkedOnThisPhone;
-      if (signIn) {
-        say(
-          l10n.homeSignInAgain,
-          action: SnackBarAction(
-            label: l10n.homeSignInAction,
-            onPressed: () => context.push(Routes.onboarding),
-          ),
-        );
-      } else {
-        say(e is NetworkException ? l10n.errorNetwork : l10n.errorGeneric);
-      }
+      await refreshScans(
+        context,
+        ref,
+        reloaded: () => ref.read(bodyScansProvider.future),
+      );
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
