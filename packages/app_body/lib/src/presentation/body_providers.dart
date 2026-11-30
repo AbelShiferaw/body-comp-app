@@ -105,20 +105,15 @@ enum BodyScope {
   progress,
 }
 
-/// Shapes for the current pair. Recomputed only when the pair, the
-/// exaggerate toggle or the body's frame changes, never while scrubbing.
+/// Shapes for the current pair. Recomputed only when the pair or the body's
+/// frame changes, never while scrubbing.
 final FutureProviderFamily<BodyShapes?, BodyScope> bodyShapesProvider =
     FutureProvider.family<BodyShapes?, BodyScope>((ref, scope) async {
       final scans = await ref.watch(bodyScansProvider.future);
       final view = ref.watch(
-        bodyViewControllerProvider(scope).select(
-          (s) => (
-            from: s.fromId,
-            to: s.toId,
-            fromFirst: s.fromFirst,
-            exaggerate: s.exaggerate,
-          ),
-        ),
+        bodyViewControllerProvider(
+          scope,
+        ).select((s) => (from: s.fromId, to: s.toId, fromFirst: s.fromFirst)),
       );
       final pair = resolvePair(
         scans,
@@ -132,11 +127,7 @@ final FutureProviderFamily<BodyShapes?, BodyScope> bodyShapesProvider =
       final mapper = await ref.watch(bodyMapperProvider.future);
       final proportions = await ref.watch(bodyProportionsProvider.future);
       final sw = Stopwatch()..start();
-      final w = mapper.pairWeights(
-        pair.from,
-        pair.to,
-        gain: view.exaggerate ? BodyViewState.exaggerateGain : 1,
-      );
+      final w = mapper.pairWeights(pair.from, pair.to);
       final a = mapper.geometryFor(w.from, proportions: proportions);
       final b = identical(pair.from, pair.to)
           ? a
@@ -164,9 +155,6 @@ class BodyViewController extends Notifier<BodyViewState> {
 
   void compare({required String fromId, required String toId}) =>
       state = state.copyWith(fromId: fromId, toId: toId, t: 1);
-
-  void toggleExaggerate() =>
-      state = state.copyWith(exaggerate: !state.exaggerate);
 
   void select(BodyPart? part) => state = state.copyWith(
     selected: () => part == state.selected ? null : part,

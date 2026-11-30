@@ -30,7 +30,6 @@ void main() {
     WidgetTester tester, {
     List<BodyScan>? scans,
     ThemeData? theme,
-    bool showExaggerate = false,
     BodyScope scope = BodyScope.home,
   }) async {
     // The game-mode spin never settles; tests turn it on themselves.
@@ -46,9 +45,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: theme ?? AppTheme.light,
-          home: Scaffold(
-            body: BodyView(scope: scope, showExaggerate: showExaggerate),
-          ),
+          home: Scaffold(body: BodyView(scope: scope)),
         ),
       ),
     );
@@ -80,8 +77,6 @@ void main() {
     expect(renderer.style, BodyStyle.studio);
     expect(find.byKey(const Key('body_pad')), findsNothing);
     expect(find.text('Shape'), findsOneWidget);
-    // The basic look keeps ×3 for the Progress screen.
-    expect(find.byKey(const Key('body_exaggerate')), findsNothing);
   });
 
   testWidgets('each screen keeps its own scan pair and blend', (tester) async {
@@ -219,18 +214,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(renderer.colors, isNot(same(fatColors)));
     expect(find.text('+5% lean'), findsOneWidget);
-  });
-
-  testWidgets('exaggerate reshapes the body and shows the ×3 badge', (
-    tester,
-  ) async {
-    await pump(tester, showExaggerate: true);
-    final uploads = renderer.shapeUploads;
-    expect(find.text('×3'), findsNothing);
-    await tester.tap(find.byKey(const Key('body_exaggerate')));
-    await tester.pumpAndSettle();
-    expect(find.text('×3'), findsOneWidget);
-    expect(renderer.shapeUploads, greaterThan(uploads));
   });
 
   testWidgets('scrubbing moves the blend without reshaping', (tester) async {

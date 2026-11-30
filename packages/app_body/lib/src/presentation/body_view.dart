@@ -23,23 +23,15 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Each screen passes its [scope], so its compared scans and blend are its
 /// own. Progress picks the scans and drives the blend itself (pickers,
-/// slider, play), and turns on [showExaggerate] for the ×3 button; Home
-/// leaves it off (the basic look).
+/// slider, play). The body always shows the true change: no exaggeration
+/// (Abel, Nov 29).
 class BodyView extends ConsumerStatefulWidget {
-  const new({
-    this.scope = BodyScope.home,
-    this.emptyMessage,
-    this.showExaggerate = false,
-    super.key,
-  });
+  const new({this.scope = BodyScope.home, this.emptyMessage, super.key});
 
   final BodyScope scope;
 
   /// Shown when there are no scans yet.
   final String? emptyMessage;
-
-  /// Shows the ×3 exaggerate button.
-  final bool showExaggerate;
 
   @override
   ConsumerState<BodyView> createState() => _BodyViewState();
@@ -364,21 +356,6 @@ class _BodyViewState extends ConsumerState<BodyView>
               Positioned.fill(child: _scene()),
               if (view.selected == null && math.cos(_pose.azimuth).abs() > 0.6)
                 Positioned.fill(child: _pins(pair, view)),
-              if (widget.showExaggerate)
-                Positioned(
-                  right: AppSpacing.sm,
-                  top: AppSpacing.xs,
-                  child: _ExaggerateButton(
-                    on: view.exaggerate,
-                    onTap: _controller.toggleExaggerate,
-                  ),
-                ),
-              if (view.exaggerate)
-                Positioned(
-                  right: AppSpacing.md,
-                  top: 52,
-                  child: _Badge(text: '×3', color: tokens.accent),
-                ),
               if (view.selected != null)
                 Positioned(
                   left: AppSpacing.md,
@@ -639,47 +616,6 @@ class _Legend extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ExaggerateButton extends StatelessWidget {
-  const new({required this.on, required this.onTap});
-
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const Key('body_exaggerate'),
-    tooltip: on ? 'Show true change' : 'Exaggerate change ×3',
-    isSelected: on,
-    icon: const Icon(Icons.zoom_out_map),
-    selectedIcon: const Icon(Icons.zoom_in_map),
-    onPressed: onTap,
-  );
-}
-
-class _Badge extends StatelessWidget {
-  const new({required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.sm,
-      vertical: AppSpacing.xs,
-    ),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-    ),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.labelLarge
-          ?.copyWith(color: context.tokens.onAccent),
-    ),
-  );
 }
 
 /// Numbers for a tapped part: lean and fat (kg or lb) next to fat %, and

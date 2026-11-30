@@ -106,7 +106,8 @@ void main() {
         expect(find.text('Body fat, 3 scans'), findsOne);
         // Game pieces stay off in the basic look.
         expect(find.byKey(const Key('progress_milestones')), findsNothing);
-        expect(find.byKey(const Key('body_exaggerate')), findsOne);
+        // The true change only: no exaggeration (Abel, Nov 29).
+        expect(find.byKey(const Key('body_exaggerate')), findsNothing);
       });
 
       testWidgets('picking a scan compares it, and From stays before To', (

@@ -91,7 +91,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     final empty = scans.hasValue && list.isEmpty && !scans.hasError;
     final compare = pair != null && list.length > 1;
 
-    final body = BodyView(scope: _scope, showExaggerate: compare);
+    const body = BodyView(scope: _scope);
     return Scaffold(
       body: SafeArea(
         bottom: false,

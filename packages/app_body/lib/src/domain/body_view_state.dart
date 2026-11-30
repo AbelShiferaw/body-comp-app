@@ -25,7 +25,6 @@ class BodyViewState {
     this.t = 1,
     this.mode = BodyViewMode.body,
     this.changeMetric = ChangeMetric.fat,
-    this.exaggerate = false,
     this.selected,
     this.fromFirst = false,
   });
@@ -39,16 +38,11 @@ class BodyViewState {
   final BodyViewMode mode;
   final ChangeMetric changeMetric;
 
-  /// Multiplies the shape change by [exaggerateGain]. Off by default, and
-  /// the body carries a visible "x3" badge while on.
-  final bool exaggerate;
   final BodyPart? selected;
 
   /// With no [fromId], compare with the first scan instead of the previous
   /// one: the whole journey, as Progress shows it.
   final bool fromFirst;
-
-  static const exaggerateGain = 3.0;
 
   HeatMetric? get heatMetric => switch (mode) {
     BodyViewMode.body => null,
@@ -65,7 +59,6 @@ class BodyViewState {
     double? t,
     BodyViewMode? mode,
     ChangeMetric? changeMetric,
-    bool? exaggerate,
     BodyPart? Function()? selected,
   }) => BodyViewState(
     fromId: fromId ?? this.fromId,
@@ -73,7 +66,6 @@ class BodyViewState {
     t: t ?? this.t,
     mode: mode ?? this.mode,
     changeMetric: changeMetric ?? this.changeMetric,
-    exaggerate: exaggerate ?? this.exaggerate,
     selected: selected == null ? this.selected : selected(),
     fromFirst: fromFirst,
   );
