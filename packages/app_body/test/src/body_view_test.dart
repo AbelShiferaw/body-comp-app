@@ -332,6 +332,30 @@ void main() {
     });
   });
 
+  testWidgets('a new scan replays the change, deleting the latest does not', (
+    tester,
+  ) async {
+    final scans = [...sampleTimeline];
+    final container = await pump(tester, scans: scans);
+    BodyViewMode mode() => container.read(bodyViewControllerProvider).mode;
+
+    scans.removeLast();
+    container.invalidate(bodyScansProvider);
+    await tester.pumpAndSettle();
+    expect(mode(), BodyViewMode.body);
+
+    scans.add(
+      sampleTimeline.last.copyWith(
+        id: 'new',
+        scannedAt: sampleTimeline.last.scannedAt.add(const Duration(days: 90)),
+      ),
+    );
+    container.invalidate(bodyScansProvider);
+    await tester.pumpAndSettle();
+    expect(mode(), BodyViewMode.change);
+    expect(container.read(bodyViewControllerProvider).toId, 'new');
+  });
+
   testWidgets('shows the empty message with no scans', (tester) async {
     await pump(tester, scans: const []);
     expect(find.textContaining('after your first scan'), findsOneWidget);
