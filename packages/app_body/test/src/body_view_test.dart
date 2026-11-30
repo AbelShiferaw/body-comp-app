@@ -415,10 +415,29 @@ void main() {
     });
   });
 
+  testWidgets('game mode is on until the user turns it off', (tester) async {
+    store
+      ..saved = BodyStyle.midnight
+      ..gameMode = null;
+    await pump(tester, theme: AppTheme.dark);
+    expect(renderer.style, BodyStyle.hologram);
+    expect(find.byKey(const Key('body_pad')), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(BodyView)),
+    );
+    await container.read(gameModeProvider.notifier).set(on: false);
+    await tester.pumpAndSettle();
+    expect(store.gameMode, isFalse);
+    expect(renderer.style, BodyStyle.midnight);
+  });
+
   testWidgets('a saved Hologram style from before game mode turns it on', (
     tester,
   ) async {
-    store.saved = BodyStyle.hologram;
+    store
+      ..saved = BodyStyle.hologram
+      ..gameMode = null;
     await pump(tester, theme: AppTheme.dark);
     expect(renderer.style, BodyStyle.hologram);
     final container = ProviderScope.containerOf(
