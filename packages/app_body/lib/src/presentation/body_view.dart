@@ -343,12 +343,15 @@ class _BodyViewState extends ConsumerState<BodyView>
               if (style == BodyStyle.hologram)
                 Positioned.fill(
                   // The scene repaints every frame; keep the pad out of it.
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      key: const Key('body_pad'),
-                      painter: ScannerPadPainter(
-                        color: tokens.lean,
-                        zoom: _pose.zoom,
+                  // Clipped so its rings never run over the bar below.
+                  child: ClipRect(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        key: const Key('body_pad'),
+                        painter: ScannerPadPainter(
+                          color: tokens.lean,
+                          zoom: _pose.zoom,
+                        ),
                       ),
                     ),
                   ),
