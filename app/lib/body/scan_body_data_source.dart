@@ -80,9 +80,10 @@ class ScanBodyDataSource implements BodyDataSource {
   );
 }
 
-/// One scan row as the 3D body needs it, or null when the row lacks the
-/// totals, height or a limb/trunk region (the body cannot be drawn without
-/// them). Head and other derived regions are not part of the body shape.
+/// One scan row as the 3D body needs it, at the profile height when there is
+/// one, or null when the row lacks the totals, height or a limb/trunk region
+/// (the body cannot be drawn without them). Head and other derived regions
+/// are not part of the body shape.
 BodyScan? toBodyScan(db.Scan row, {required Sex sex, double? profileHeightCm}) {
   double kg(int g) => g / 1000;
   RegionMass? mass(db.BodyRegion r) => switch (row.regions[r]) {
@@ -104,7 +105,9 @@ BodyScan? toBodyScan(db.Scan row, {required Sex sex, double? profileHeightCm}) {
     for (final b in FatBand.values) b: ?mass(db.BodyRegion.fromKey(b.key)),
   };
 
-  final height = row.heightCm ?? profileHeightCm;
+  // The height in the profile is the one the user can change, so it wins;
+  // the height the provider took at the scan is the fallback.
+  final height = profileHeightCm ?? row.heightCm;
   final (fat, lean, bone) = (row.fatG, row.leanG, row.boneG);
   if (height == null || height <= 0) return null;
   if (fat == null || lean == null || bone == null) return null;
