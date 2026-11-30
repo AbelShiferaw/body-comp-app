@@ -3,6 +3,7 @@ import 'package:app_body/app_body.dart';
 import 'package:app_dexa_sync/app_dexa_sync.dart';
 import 'package:app_scans/app_scans.dart';
 import 'package:body_comp/app/app.dart';
+import 'package:body_comp/app/per_user.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/profile/presentation/profile_providers.dart';
 import 'package:body_mapping/body_mapping.dart' show BodyScan;
@@ -84,8 +85,8 @@ extension PumpApp on WidgetTester {
           bodyRendererFactoryProvider.overrideWithValue(
             () => renderer ?? FakeBodyRenderer(),
           ),
-          scanRepositoryProvider.overrideWithValue(fakeDexa.scans),
-          consentsRepositoryProvider.overrideWithValue(fakeDexa.consents),
+          perUser(scanRepositoryProvider, () => fakeDexa.scans),
+          perUser(consentsRepositoryProvider, () => fakeDexa.consents),
           scanProviderProvider.overrideWithValue(
             bodySpec ? fakeDexa.provider : null,
           ),
