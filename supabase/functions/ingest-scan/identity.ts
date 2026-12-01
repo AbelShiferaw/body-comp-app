@@ -26,6 +26,18 @@ const ALLOWED_SECTIONS: Record<string, { [section: string]: Keep }> = {
     percentiles: true,
     rmr: true,
   },
+  // Typed by the user in the app: numbers and a date, nothing else.
+  manual: {
+    entry: {
+      scanned_on: true,
+      weight_kg: true,
+      body_fat_pct: true,
+      lean_kg: true,
+      bone_kg: true,
+      vat_kg: true,
+      regions: true,
+    },
+  },
 };
 
 /** Keys removed wherever they appear, compared case-insensitively. */

@@ -1,6 +1,7 @@
 import 'package:app_auth/app_auth.dart';
 import 'package:app_body/app_body.dart';
 import 'package:app_ui/app_ui.dart';
+import 'package:body_comp/add_scan/add_scan_page.dart';
 import 'package:body_comp/home/home_page.dart';
 import 'package:body_comp/l10n/l10n.dart';
 import 'package:body_comp/onboarding/onboarding_page.dart';
@@ -24,6 +25,7 @@ abstract final class Routes {
   static const scans = '/scans';
   static const settings = '/settings';
   static const onboarding = '/onboarding';
+  static const addScan = '/add-scan';
 }
 
 typedef _Session = ({AsyncValue<AuthUser?> auth, AsyncValue<Profile?> profile});
@@ -66,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),
       ),
+      GoRoute(path: Routes.addScan, builder: (_, _) => const AddScanPage()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell),
         branches: [

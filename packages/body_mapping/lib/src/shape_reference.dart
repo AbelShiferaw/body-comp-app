@@ -86,4 +86,36 @@ class ShapeReference {
     BodyRegion.leftLeg || BodyRegion.rightLeg => leg,
     BodyRegion.trunk => trunk,
   };
+
+  /// Typical share of whole-body lean and fat mass in the head on a DEXA
+  /// report, which [splitTotals] leaves out of the regions.
+  static const headLeanShare = 0.07;
+  static const headFatShare = 0.08;
+
+  /// Regions for a scan that reports only whole-body totals (a manual entry
+  /// without regions): the totals, less the head's typical share, spread in
+  /// this reference's proportions. The body then shows overall build, not
+  /// where this person carries fat, so such a scan is an estimate.
+  Map<BodyRegion, RegionMass> splitTotals({
+    required double leanKg,
+    required double fatKg,
+  }) {
+    final refLean = BodyRegion.values.fold<double>(
+      0,
+      (s, r) => s + massFor(r).leanKg,
+    );
+    final refFat = BodyRegion.values.fold<double>(
+      0,
+      (s, r) => s + massFor(r).fatKg,
+    );
+    final lean = leanKg * (1 - headLeanShare) / refLean;
+    final fat = fatKg * (1 - headFatShare) / refFat;
+    return {
+      for (final r in BodyRegion.values)
+        r: RegionMass(
+          leanKg: massFor(r).leanKg * lean,
+          fatKg: massFor(r).fatKg * fat,
+        ),
+    };
+  }
 }

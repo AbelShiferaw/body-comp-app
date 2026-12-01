@@ -102,6 +102,9 @@ Future<void> bootstrap(Flavor expected) async {
         consentsRepositoryProvider.overrideWithValue(
           SupabaseConsentsRepository(client),
         ),
+        manualScanRepositoryProvider.overrideWithValue(
+          SupabaseManualScanRepository(client),
+        ),
         bodyDataSourceProvider.overrideWith(
           (ref) => ref.watch(scanBodyDataSourceProvider),
         ),
