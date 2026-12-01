@@ -64,5 +64,5 @@ grant execute on function public.take_rate_limit(text, text, integer, integer) t
 -- The website now goes through the join-waitlist edge function, which checks
 -- a CAPTCHA and rate-limits before calling join_waitlist() as the service
 -- role. Close the direct route so nobody can call the RPC around those checks.
-revoke execute on function public.join_waitlist(text, text, text, text) from anon, authenticated;
+revoke execute on function public.join_waitlist(text, text, text, text) from public, anon, authenticated;
 grant execute on function public.join_waitlist(text, text, text, text) to service_role;
