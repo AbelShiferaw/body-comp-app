@@ -89,7 +89,7 @@ source tool/local_env.sh
 
 The normalizer (`bodyspec-n1`) relies on the fields the spike read. These it reads from the likely keys and leaves empty if absent, so a different shape loses a number, never a scan. Check them against a real result once and update the fixture:
 
-- weight at scan: `scan-info.patient_intake.weight_kg` (falls back to the DEXA total mass)
+- weight at scan: the DEXA total mass (`composition.total.total_mass_kg`, else fat + lean + bone); `scan-info.patient_intake.weight_kg` is the account weight, the same on every scan, so it is only a last resort
 - android/gynoid ratio: `composition.android_gynoid_ratio` (falls back to android fat % / gynoid fat %)
 - bone density per site, percentiles with bands, RMR estimates
 
