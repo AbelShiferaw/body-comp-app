@@ -12,7 +12,7 @@ import type { NormalizeResult } from "./normalized.ts";
 
 export const MAX_BODY_BYTES = 256 * 1024;
 
-interface Source {
+export interface Source {
   normalize(
     providerScanId: string,
     sections: Record<string, unknown>,
@@ -27,7 +27,7 @@ interface Source {
 }
 
 /** Sources this function accepts. */
-const SOURCES: Record<string, Source> = {
+export const SOURCES: Record<string, Source> = {
   bodyspec: { normalize: normalizeBodySpec, betaFlag: "bodyspec_sync" },
   manual: { normalize: normalizeManual, refuseInvalid: true },
 };
