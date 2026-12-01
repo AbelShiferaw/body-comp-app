@@ -27,7 +27,13 @@ Do these once, in order. Steps marked **(Mac)** run in `~/Developer/body-comp-ap
 ### 1. Hosted Supabase project (both platforms)
 
 1. Create a project at [supabase.com/dashboard](https://supabase.com/dashboard) (free tier is fine for beta), region US East.
-2. **(Mac)** Push the schema: `supabase link --project-ref <ref> && supabase db push`.
+2. **(Mac)** Let CI deploy the schema and edge functions (`.github/workflows/deploy-supabase.yml`, runs on every change to `supabase/` on main, or by hand from the Actions tab):
+   ```bash
+   gh secret set SUPABASE_PROJECT_REF --body <ref>
+   gh secret set SUPABASE_ACCESS_TOKEN   # supabase.com/dashboard/account/tokens
+   gh secret set SUPABASE_DB_PASSWORD    # Project Settings > Database
+   ```
+   Until these are set the workflow skips. By hand instead: `supabase link --project-ref <ref> && supabase db push && supabase functions deploy`.
 3. Under Authentication > URL Configuration, add the app's redirect URL if sign-in uses magic links or OAuth.
 4. **(Mac)** Store the app config as a secret (only the URL and the **publishable** key, never the secret key):
 
