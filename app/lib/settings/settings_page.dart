@@ -100,6 +100,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 AsyncValue(:final value) when profile.hasValue => ProfileForm(
                   initial: value ?? const Profile(),
                   showUnits: false,
+                  autosave: true,
                   submitLabel: l10n.save,
                   onSaved: () => ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(l10n.profileSaved))),
