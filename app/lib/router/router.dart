@@ -30,6 +30,10 @@ abstract final class Routes {
 
 typedef _Session = ({AsyncValue<AuthUser?> auth, AsyncValue<Profile?> profile});
 
+/// The root navigator, whose overlay hosts app-wide helpers such as the
+/// hidden CAPTCHA web view.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 /// The app's routes. Signed-out users always land on sign-in; signed-in users
 /// fill in their profile before anything else. Feature modules add their
 /// routes here, not their own routers.
@@ -44,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(session.dispose);
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: Routes.splash,
     refreshListenable: session,
     redirect: (context, state) => appRedirect(
