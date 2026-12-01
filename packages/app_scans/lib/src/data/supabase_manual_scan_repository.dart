@@ -48,7 +48,8 @@ AppException? mapManualScanError(Object error, StackTrace stackTrace) {
     final code = details is Map ? details['error'] as String? : null;
     return switch ((error.status, code)) {
       (422, ManualScanErrors.invalidEntry) ||
-      (403, ManualScanErrors.consentRequired) => ValidationException(
+      (403, ManualScanErrors.consentRequired) ||
+      (429, ManualScanErrors.tooManyRequests) => ValidationException(
         'ingest-scan refused the entry',
         code: code,
         cause: error,

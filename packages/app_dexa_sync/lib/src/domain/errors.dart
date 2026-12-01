@@ -28,4 +28,8 @@ abstract final class SyncErrorCodes {
   /// The app has no client id for this provider in this build. A
   /// [ValidationException].
   static const notConfigured = 'provider_not_configured';
+
+  /// Our server's hourly limit on scan uploads for this user. A
+  /// [ValidationException]; trying again later works.
+  static const tooManyRequests = 'too_many_requests';
 }

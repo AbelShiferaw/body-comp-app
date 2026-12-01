@@ -62,6 +62,9 @@ abstract final class ManualScanErrors {
 
   /// No health-data consent on record: ask for it, then save again.
   static const consentRequired = 'consent_required';
+
+  /// Over the server's hourly limit on scan uploads; try again later.
+  static const tooManyRequests = 'too_many_requests';
 }
 
 /// Saves typed-in scans through the ingest-scan edge function, the only

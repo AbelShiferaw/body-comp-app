@@ -141,6 +141,7 @@ class _AddScanPageState extends ConsumerState<AddScanPage> {
         _saving = false;
         _error = switch (e.code) {
           ManualScanErrors.invalidEntry => l10n.addScanInvalid,
+          ManualScanErrors.tooManyRequests => l10n.errorTooManyRequests,
           _ => e is NetworkException ? l10n.errorNetwork : l10n.errorGeneric,
         };
       });

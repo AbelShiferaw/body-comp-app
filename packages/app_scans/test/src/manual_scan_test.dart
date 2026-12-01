@@ -57,6 +57,14 @@ void main() {
         ),
       );
       expect(
+        map(429, {'error': 'too_many_requests'}),
+        isA<ValidationException>().having(
+          (e) => e.code,
+          'code',
+          ManualScanErrors.tooManyRequests,
+        ),
+      );
+      expect(
         map(403, {'error': 'consent_required'}),
         isA<ValidationException>().having(
           (e) => e.code,

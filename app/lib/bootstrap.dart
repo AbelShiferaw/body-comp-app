@@ -87,6 +87,13 @@ Future<void> bootstrap(Flavor expected) async {
               webClientId: config.googleWebClientId,
               iosClientId: config.googleIosClientId,
             ),
+            captcha: switch (config.captcha) {
+              final c? => TurnstileCaptchaProvider(
+                siteKey: c.siteKey,
+                baseUrl: c.baseUrl,
+              ),
+              null => null,
+            },
           ),
         ),
         profileRepositoryProvider.overrideWithValue(

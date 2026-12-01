@@ -121,6 +121,7 @@
     "retry": "Try again",
     "errorNetwork": "No connection. Check your internet and try again.",
     "errorGeneric": "Something went wrong. Please try again.",
+    "errorTooManyRequests": "That is a lot of scans in one hour. Try again a bit later.",
     "profileSetupTitle": "About your body",
     "profileSetupSubtitle": "We use these to build your 3D body and compare your scans with people like you.",
     "profileSetupSubmit": "Continue",

@@ -121,5 +121,33 @@ void main() {
         );
       });
     });
+    group('CAPTCHA', () {
+      test('is off while the site key is unset', () {
+        expect(AppConfig.fromMap(valid).captcha, isNull);
+      });
+
+      test('reads the site key and base URL', () {
+        final c = AppConfig.fromMap({
+          ...valid,
+          'TURNSTILE_SITE_KEY': '0x4AAA',
+          'TURNSTILE_BASE_URL': 'https://example.test/',
+        }).captcha!;
+        expect(c.siteKey, '0x4AAA');
+        expect(c.baseUrl.host, 'example.test');
+      });
+
+      test('requires an https base URL with the site key', () {
+        for (final base in ['', 'http://example.test/']) {
+          expect(
+            () => AppConfig.fromMap({
+              ...valid,
+              'TURNSTILE_SITE_KEY': '0x4AAA',
+              'TURNSTILE_BASE_URL': base,
+            }),
+            throwsA(isA<ConfigException>()),
+          );
+        }
+      });
+    });
   });
 }

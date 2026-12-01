@@ -219,6 +219,12 @@ AppException? mapSyncError(Object error, StackTrace stackTrace) {
         cause: error,
         stackTrace: stackTrace,
       ),
+      (429, _) => ValidationException(
+        'Too many scan uploads',
+        code: SyncErrorCodes.tooManyRequests,
+        cause: error,
+        stackTrace: stackTrace,
+      ),
       (401, _) => UnauthorizedException(
         'ingest-scan: unauthorized',
         cause: error,

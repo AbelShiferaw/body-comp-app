@@ -907,5 +907,6 @@ String errorText(AppLocalizations l10n, AppException error) =>
       SyncErrorCodes.providerForbidden => l10n.syncErrorForbidden,
       SyncErrorCodes.providerBusy => l10n.syncErrorBusy,
       SyncErrorCodes.consentRequired => l10n.syncErrorConsent,
+      SyncErrorCodes.tooManyRequests => l10n.errorTooManyRequests,
       _ => error is NetworkException ? l10n.errorNetwork : l10n.errorGeneric,
     };
