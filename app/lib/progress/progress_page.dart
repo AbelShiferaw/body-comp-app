@@ -30,6 +30,10 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
     with SingleTickerProviderStateMixin {
   static const BodyScope _scope = BodyScope.progress;
 
+  /// Share time-lapse stays hidden until the video export exists (beta bug
+  /// bash, Dec 1). Flip to true to show the button again.
+  static const _shareTimeLapse = false;
+
   late final AnimationController _play =
       AnimationController(
           vsync: this,
@@ -100,7 +104,7 @@ class _ProgressPageState extends ConsumerState<ProgressPage>
           children: [
             _Header(
               level: gameMode ? list.where((s) => !s.isEstimate).length : null,
-              onShare: compare
+              onShare: compare && _shareTimeLapse
                   ? () => ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(

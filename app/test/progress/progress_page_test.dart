@@ -237,12 +237,12 @@ void main() {
     expect(find.text('5 of 6 reached'), findsOne);
   });
 
-  testWidgets('share says the video export is coming', (tester) async {
+  testWidgets('share time-lapse stays hidden until the export exists', (
+    tester,
+  ) async {
     await tester.pumpApp(user: user, scans: sampleTimeline);
     await openProgress(tester);
-    await tester.tap(find.byKey(const Key('progress_share')));
-    await tester.pump();
-    expect(find.text('Time-lapse videos are coming soon'), findsOne);
+    expect(find.byKey(const Key('progress_share')), findsNothing);
   });
 
   testWidgets('fits a small phone without overflow', (tester) async {
