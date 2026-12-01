@@ -19,6 +19,7 @@ function fakeDeps(overrides: Partial<Deps> = {}) {
   const deps: Deps = {
     userIdFor: (jwt) => Promise.resolve(jwt === "good" ? "user-1" : null),
     featureEnabled: () => Promise.resolve(true),
+    withinRateLimit: () => Promise.resolve(true),
     ingest: (_u, raw, scan) => {
       calls.push({ raw, scan });
       return Promise.resolve({ scan_id: "scan-1", status: "created" });
@@ -148,6 +149,30 @@ for (
     assertEquals(calls.length, 0);
   });
 }
+
+Deno.test("refuses a user over the hourly limit before reading the body", async () => {
+  const { deps, calls, logs } = fakeDeps({
+    withinRateLimit: () => Promise.resolve(false),
+  });
+  const res = await handle(post("not json"), deps);
+  assertEquals(res.status, 429);
+  assertEquals(res.headers.get("retry-after"), "3600");
+  assertEquals(await res.json(), { error: "too_many_requests" });
+  assertEquals(calls.length, 0);
+  assertEquals(logs[0].reason, "rate_limited");
+});
+
+Deno.test("an unauthenticated request does not count against a limit", async () => {
+  let counted = 0;
+  const { deps } = fakeDeps({
+    withinRateLimit: () => {
+      counted++;
+      return Promise.resolve(true);
+    },
+  });
+  assertEquals((await handle(post(valid, "bad"), deps)).status, 401);
+  assertEquals(counted, 0);
+});
 
 Deno.test("refuses users outside the BodySpec beta", async () => {
   let asked: string | undefined;

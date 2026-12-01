@@ -1,6 +1,7 @@
--- pgTAP tests for the waitlist: write-only through join_waitlist(), no reads.
+-- pgTAP tests for the waitlist: written only by the join-waitlist edge
+-- function (service role) through join_waitlist(); no reads, no direct calls.
 begin;
-select plan(9);
+select plan(10);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.waitlist'::regclass),
@@ -13,9 +14,18 @@ values ('existing@example.test', '2026-11-20');
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
+select throws_ok(
+  $$ select public.join_waitlist('anon@example.test', null, null, '2026-11-20') $$,
+  '42501',
+  null,
+  'anon cannot call join_waitlist around the edge function'
+);
+
+set local role service_role;
+
 select lives_ok(
   $$ select public.join_waitlist('New@Example.test', 'ios', 'bodyspec', '2026-11-20') $$,
-  'anon can join the waitlist'
+  'the edge function (service role) can add an entry'
 );
 
 select lives_ok(
@@ -29,6 +39,8 @@ select throws_ok(
   null,
   'invalid emails are rejected'
 );
+
+set local role anon;
 
 select throws_ok(
   $$ select count(*) from public.waitlist $$,
