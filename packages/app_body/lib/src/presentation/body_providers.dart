@@ -168,10 +168,16 @@ abstract interface class BodyStyleStore {
   Future<void> writeGameMode({required bool on});
 }
 
+/// Keeps each account's choices apart on a shared phone: keys end in the
+/// owner id when there is one.
 class SharedPreferencesBodyStyleStore implements BodyStyleStore {
-  static const _styleKey = 'body.style';
-  static const _gameModeKey = 'body.gameMode';
+  new({String? owner}) : _suffix = owner == null ? '' : '.$owner';
+
+  final String _suffix;
   final _prefs = SharedPreferencesAsync();
+
+  String get _styleKey => 'body.style$_suffix';
+  String get _gameModeKey => 'body.gameMode$_suffix';
 
   @override
   Future<BodyStyle?> read() async {
@@ -194,8 +200,13 @@ class SharedPreferencesBodyStyleStore implements BodyStyleStore {
       _prefs.setBool(_gameModeKey, on);
 }
 
+/// Whose body look settings to use: the app overrides it with the signed-in
+/// user's id, so another account on the same phone starts from the defaults.
+final bodyPrefsOwnerProvider = Provider<String?>((ref) => null);
+
 final bodyStyleStoreProvider = Provider<BodyStyleStore>(
-  (ref) => SharedPreferencesBodyStyleStore(),
+  (ref) =>
+      SharedPreferencesBodyStyleStore(owner: ref.watch(bodyPrefsOwnerProvider)),
 );
 
 /// The body style picked in Settings: Studio or Midnight.
@@ -203,6 +214,8 @@ final bodyStyleStoreProvider = Provider<BodyStyleStore>(
 class BodyStyleController extends Notifier<BodyStyle> {
   @override
   BodyStyle build() {
+    // Reloads when the account (and so the store) changes.
+    ref.watch(bodyStyleStoreProvider);
     unawaited(_load());
     return BodyStyle.defaultStyle;
   }
@@ -239,6 +252,8 @@ final bodyStyleSettingProvider =
 class GameModeController extends Notifier<bool> {
   @override
   bool build() {
+    // Reloads when the account (and so the store) changes.
+    ref.watch(bodyStyleStoreProvider);
     unawaited(_load());
     return false;
   }

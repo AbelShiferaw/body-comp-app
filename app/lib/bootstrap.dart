@@ -106,6 +106,9 @@ Future<void> bootstrap(Flavor expected) async {
         bodyDataSourceProvider.overrideWith(
           (ref) => ref.watch(scanBodyDataSourceProvider),
         ),
+        bodyPrefsOwnerProvider.overrideWith(
+          (ref) => ref.watch(authUserProvider.select((u) => u.value?.id)),
+        ),
         bodyMassUnitProvider.overrideWith(
           (ref) => ref.watch(unitsProvider) == Units.imperial
               ? MassUnit.lb
