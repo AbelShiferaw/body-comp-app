@@ -1,4 +1,4 @@
-// BodySpec normalizer, version bodyspec-n1 (LLD "Mapping BodySpec to the
+// BodySpec normalizer, version bodyspec-n2 (LLD "Mapping BodySpec to the
 // normalized scan"). Pure: sections in, NormalizedScan out.
 //
 // Field names read by the BodySpec spike (Nov 14) are relied on directly.
@@ -11,7 +11,8 @@
 // value costs that number, never the import. The bounds below mirror the
 // checks in the scans migration.
 
-export const BODYSPEC_NORMALIZER = "bodyspec-n1";
+// n2 (Dec 1): weight is the DEXA total mass, not the account intake weight.
+export const BODYSPEC_NORMALIZER = "bodyspec-n2";
 
 const REGION_KEYS = [
   "left_arm",
