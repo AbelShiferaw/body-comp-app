@@ -16,14 +16,15 @@ String formatVisceral(num grams, Units units) => units == Units.imperial
 
 double _perKg(Units units) => units == Units.imperial ? Mass.lbPerKg : 1;
 
-/// The scan's total mass: the reported weight, or fat + lean + bone (what a
-/// DEXA scan weighs) when the provider sent no weight.
+/// The scan's weight: its DEXA total mass (fat + lean + bone), which is what
+/// the scanner measured that day. The stored weight is the fallback: scans
+/// imported before Dec 1 hold the BodySpec account's intake weight there,
+/// the same number on every scan.
 int? totalMassG(Scan scan) {
-  if (scan.weightG case final w?) return w;
   if (scan case Scan(:final fatG?, :final leanG?, :final boneG?)) {
     return fatG + leanG + boneG;
   }
-  return null;
+  return scan.weightG;
 }
 
 /// The scan just before [scan] that can be compared with it: the newest

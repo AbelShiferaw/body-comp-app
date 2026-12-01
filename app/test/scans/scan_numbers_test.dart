@@ -1,3 +1,4 @@
+import 'package:app_scans/app_scans.dart';
 import 'package:body_comp/home/home_summary.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/scans/scan_numbers.dart';
@@ -13,10 +14,35 @@ void main() {
     expect(formatVisceral(300, Units.metric), '300');
   });
 
-  test('total mass falls back to fat + lean + bone', () {
+  test('weight is the DEXA total mass, not the stored intake weight', () {
     final scan = sampleScans().first;
-    expect(scan.weightG, isNull);
     expect(totalMassG(scan), 10000 + 66000 + 3500);
+    // The same account weight on every scan must not hide the real change.
+    final withIntake = Scan(
+      id: scan.id,
+      source: scan.source,
+      providerScanId: scan.providerScanId,
+      scannedAt: scan.scannedAt,
+      status: scan.status,
+      normalizerVersion: scan.normalizerVersion,
+      photoPairStatus: scan.photoPairStatus,
+      weightG: 68000,
+      fatG: 10000,
+      leanG: 66000,
+      boneG: 3500,
+    );
+    expect(totalMassG(withIntake), 79500);
+    final noMasses = Scan(
+      id: scan.id,
+      source: scan.source,
+      providerScanId: scan.providerScanId,
+      scannedAt: scan.scannedAt,
+      status: scan.status,
+      normalizerVersion: scan.normalizerVersion,
+      photoPairStatus: scan.photoPairStatus,
+      weightG: 68000,
+    );
+    expect(totalMassG(noMasses), 68000);
   });
 
   test('the previous scan is the newest readable one before it', () {
