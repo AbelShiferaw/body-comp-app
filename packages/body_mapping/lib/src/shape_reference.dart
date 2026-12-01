@@ -95,7 +95,7 @@ class ShapeReference {
   /// Regions for a scan that reports only whole-body totals (a manual entry
   /// without regions): the totals, less the head's typical share, spread in
   /// this reference's proportions. The body then shows overall build, not
-  /// where this person carries fat, so such a scan is an estimate.
+  /// where this person carries fat.
   Map<BodyRegion, RegionMass> splitTotals({
     required double leanKg,
     required double fatKg,
