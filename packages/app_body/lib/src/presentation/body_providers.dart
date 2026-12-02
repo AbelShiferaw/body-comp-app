@@ -253,22 +253,19 @@ class BodyStyleController extends Notifier<BodyStyle> {
 final bodyStyleSettingProvider =
     NotifierProvider<BodyStyleController, BodyStyle>(BodyStyleController.new);
 
-/// Game mode, off by default: the hologram avatar, plus the game pieces the
-/// app shows with it (level badge, next-scan bar).
+/// Game mode, on by default: the hologram avatar, plus the game pieces the
+/// app shows with it (level badge, next-scan bar). Only an explicit switch in
+/// Settings is saved, so anyone who never touched it gets the default.
 class GameModeController extends Notifier<bool> {
   @override
   bool build() {
     unawaited(_load());
-    return false;
+    return true;
   }
 
   Future<void> _load() async {
     try {
-      final store = ref.read(bodyStyleStoreProvider);
-      // Someone who picked the old Hologram style keeps that look.
-      final on =
-          await store.readGameMode() ??
-          await store.read() == BodyStyle.hologram;
+      final on = await ref.read(bodyStyleStoreProvider).readGameMode() ?? true;
       if (ref.mounted) state = on;
     } on Object catch (e, s) {
       _log.warning('Could not read the game mode setting', e, s);
