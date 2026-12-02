@@ -65,7 +65,9 @@ class FakeBodyRenderer implements BodyRenderer {
 
 class MemoryBodyStyleStore implements BodyStyleStore {
   BodyStyle? saved;
-  bool? gameMode;
+
+  /// Off, so tests start in the basic look; null is "never set" (game mode on).
+  bool? gameMode = false;
 
   @override
   Future<bool?> readGameMode() async => gameMode;
