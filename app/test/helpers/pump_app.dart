@@ -99,6 +99,7 @@ extension PumpApp on WidgetTester {
           ),
           perUser(scanRepositoryProvider, () => fakeDexa.scans),
           perUser(consentsRepositoryProvider, () => fakeDexa.consents),
+          manualScanRepositoryProvider.overrideWithValue(fakeDexa.manual),
           scanProviderProvider.overrideWithValue(
             bodySpec ? fakeDexa.provider : null,
           ),

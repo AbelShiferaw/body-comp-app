@@ -1,0 +1,53 @@
+# Re-reads every stored scan through the current normalizers on the hosted
+# project (supabase/functions/ingest-scan/renormalize.ts). Run by hand after a
+# normalizer version bump has been deployed. A dry run first shows what would
+# change; tick "apply" to rewrite.
+#
+# Uses the deploy secrets (SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN) to
+# fetch the service key for this run only; the key is masked and never stored.
+name: Re-read stored scans
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Rewrite the scans (unticked = dry run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_CLI_VERSION: "3.1.0"
+
+jobs:
+  renormalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    defaults:
+      run:
+        working-directory: supabase/functions/ingest-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.x
+      - name: Fetch the service key for this run
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key')
+          if [ -z "$key" ] || [ "$key" = "null" ]; then
+            echo "::error::No service key found for the project"; exit 1
+          fi
+          echo "::add-mask::$key"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=https://$PROJECT_REF.supabase.co" >> "$GITHUB_ENV"
+      - name: Re-read scans
+        run: deno run --allow-env --allow-net --allow-read renormalize.ts ${{ inputs.apply && '--apply' || '' }}

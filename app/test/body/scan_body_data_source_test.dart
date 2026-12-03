@@ -37,10 +37,13 @@ db.Scan row({
   int? leanG = 59350,
   int? boneG = 3300,
   int? vatG = 180,
+  int? weightG,
+  db.ScanSource source = db.ScanSource.bodyspec,
   Set<db.BodyRegion> without = const {},
 }) => db.Scan(
   id: id,
-  source: db.ScanSource.bodyspec,
+  source: source,
+  weightG: weightG,
   providerScanId: 'p-$id',
   scannedAt: DateTime.utc(2026, 11, 9),
   status: db.ScanStatus.ok,
@@ -119,6 +122,41 @@ void main() {
     test('a scan without totals or any height cannot be drawn', () {
       expect(toBodyScan(row(leanG: null), sex: Sex.male), isNull);
       expect(toBodyScan(row(heightCm: null), sex: Sex.male), isNull);
+    });
+
+    test('a manual scan with totals only is spread like the average body', () {
+      final s = toBodyScan(
+        row(
+          source: db.ScanSource.manual,
+          without: db.BodyRegion.values.toSet(),
+        ),
+        sex: Sex.male,
+      )!;
+      expect(s.isEstimate, isFalse);
+      expect(s.bands, isEmpty);
+      final lean = s.regions.values.fold<double>(0, (t, m) => t + m.leanKg);
+      expect(lean, closeTo(59.35 * (1 - ShapeReference.headLeanShare), 1e-9));
+      // A BodySpec scan with no regions is still not drawable.
+      expect(
+        toBodyScan(row(without: db.BodyRegion.values.toSet()), sex: Sex.male),
+        isNull,
+      );
+    });
+
+    test('a manual scan without bone takes it from the weight', () {
+      db.Scan manual(int weightG) =>
+          row(source: db.ScanSource.manual, boneG: null, weightG: weightG);
+      // 72.4 - 9.8 - 59.35 = 3.25 kg.
+      expect(
+        toBodyScan(manual(72400), sex: Sex.male)!.totalBoneKg,
+        closeTo(3.25, 1e-9),
+      );
+      // Scale weight below fat + lean: a typical 4% of the weight instead.
+      expect(
+        toBodyScan(manual(69000), sex: Sex.male)!.totalBoneKg,
+        closeTo(2.76, 1e-9),
+      );
+      expect(toBodyScan(row(boneG: null), sex: Sex.male), isNull);
     });
 
     test('a missing visceral reading stays missing', () {

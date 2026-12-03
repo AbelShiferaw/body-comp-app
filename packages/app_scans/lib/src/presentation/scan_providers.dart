@@ -1,4 +1,5 @@
 import 'package:app_scans/src/domain/body_measurement.dart';
+import 'package:app_scans/src/domain/manual_scan.dart';
 import 'package:app_scans/src/domain/repositories.dart';
 import 'package:app_scans/src/domain/scan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,12 @@ final measurementsRepositoryProvider = Provider<MeasurementsRepository>(
 final consentsRepositoryProvider = Provider<ConsentsRepository>(
   (ref) => throw UnimplementedError(
     'Override consentsRepositoryProvider in the app',
+  ),
+);
+
+final manualScanRepositoryProvider = Provider<ManualScanRepository>(
+  (ref) => throw UnimplementedError(
+    'Override manualScanRepositoryProvider in the app',
   ),
 );
 

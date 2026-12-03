@@ -69,9 +69,12 @@ jobs:
     name: Edge functions (Deno fmt, lint, check, tests)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        function: [ingest-scan, join-waitlist]
     defaults:
       run:
-        working-directory: supabase/functions/ingest-scan
+        working-directory: supabase/functions/${{ matrix.function }}
     steps:
       - uses: actions/checkout@v7
       - uses: denoland/setup-deno@v2

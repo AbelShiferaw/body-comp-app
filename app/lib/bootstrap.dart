@@ -13,6 +13,7 @@ import 'package:body_comp/body/scan_body_data_source.dart';
 import 'package:body_comp/profile/data/supabase_profile_repository.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/profile/presentation/profile_providers.dart';
+import 'package:body_comp/router/router.dart';
 import 'package:body_comp/sync/sync_wiring.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,6 +89,14 @@ Future<void> bootstrap(Flavor expected) async {
               webClientId: config.googleWebClientId,
               iosClientId: config.googleIosClientId,
             ),
+            captcha: switch (config.captcha) {
+              final c? => TurnstileCaptchaProvider(
+                siteKey: c.siteKey,
+                baseUrl: c.baseUrl,
+                overlay: () => rootNavigatorKey.currentState?.overlay,
+              ),
+              null => null,
+            },
           ),
         ),
         profileRepositoryProvider.overrideWithValue(
@@ -102,6 +111,9 @@ Future<void> bootstrap(Flavor expected) async {
         perUser(
           consentsRepositoryProvider,
           () => SupabaseConsentsRepository(client),
+        ),
+        manualScanRepositoryProvider.overrideWithValue(
+          SupabaseManualScanRepository(client),
         ),
         bodyDataSourceProvider.overrideWith(
           (ref) => ref.watch(scanBodyDataSourceProvider),

@@ -2,19 +2,28 @@ import 'dart:async';
 
 import 'package:app_auth/src/domain/auth_repository.dart';
 import 'package:app_auth/src/domain/auth_user.dart';
+import 'package:app_auth/src/domain/captcha_provider.dart';
 import 'package:app_auth/src/domain/id_token_provider.dart';
 import 'package:app_core/app_core.dart';
 import 'package:supabase/supabase.dart' as sb;
 
 /// [AuthRepository] backed by Supabase Auth. Apple and Google sign in with
 /// their native sheets and hand Supabase the ID token, so no browser opens.
+/// With a [CaptchaProvider], every request that can create or open a session
+/// carries a fresh CAPTCHA token.
 class SupabaseAuthRepository implements AuthRepository {
-  new(this._client, {this._apple, this._google, AppLogger? logger})
-    : _log = logger ?? AppLogger('auth');
+  new(
+    this._client, {
+    this._apple,
+    this._google,
+    this._captcha,
+    AppLogger? logger,
+  }) : _log = logger ?? AppLogger('auth');
 
   final sb.SupabaseClient _client;
   final IdTokenProvider? _apple;
   final IdTokenProvider? _google;
+  final CaptchaProvider? _captcha;
   final AppLogger _log;
 
   sb.GoTrueClient get _auth => _client.auth;
@@ -53,7 +62,11 @@ class SupabaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) => guard(() async {
-    await _auth.signInWithPassword(email: email, password: password);
+    await _auth.signInWithPassword(
+      email: email,
+      password: password,
+      captchaToken: await _captchaToken(),
+    );
     _log.info('Signed in with email');
   }, map: mapAuthError);
 
@@ -62,13 +75,20 @@ class SupabaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) => guard(() async {
-    final res = await _auth.signUp(email: email, password: password);
+    final res = await _auth.signUp(
+      email: email,
+      password: password,
+      captchaToken: await _captchaToken(),
+    );
     final signedIn = res.session != null;
     _log.info('Signed up, session: $signedIn');
     return signedIn
         ? SignUpResult.signedIn
         : SignUpResult.confirmationEmailSent;
   }, map: mapAuthError);
+
+  Future<String?> _captchaToken() async =>
+      _captcha == null ? null : await _captcha.token();
 
   @override
   Future<void> signInWithApple() =>
@@ -91,6 +111,7 @@ class SupabaseAuthRepository implements AuthRepository {
       idToken: credential.idToken,
       nonce: credential.rawNonce,
       accessToken: credential.accessToken,
+      captchaToken: await _captchaToken(),
     );
     _log.info('Signed in with ${kind.name}');
   }, map: mapAuthError);

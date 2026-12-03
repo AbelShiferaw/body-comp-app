@@ -103,3 +103,15 @@ A value the database would reject (a fat % over 100, a weight of 0, a repeated b
 `raw_payloads` keeps only what `ALLOWED_SECTIONS` in `supabase/functions/ingest-scan/identity.ts` names: the composition sections whole, and from `detail` and `scan-info` only the result id, scan time, height and weight. Identity keys are then removed at any depth as a second layer. A new BodySpec section is dropped until it is added there, so check a real payload for identity fields before adding one.
 
 Deleting a scan records its provider id in `deleted_provider_scans` (ids only), and Refresh treats it as known, so a deleted scan never comes back.
+
+## Re-reading stored scans
+
+When a normalizer changes how it reads a payload (its version string goes up, e.g. `bodyspec-n1` to `bodyspec-n2`), stored scans keep the old values until they are re-read from their saved raw payloads. After the new version is deployed, run **Actions > Re-read stored scans** once unticked (a dry run: it logs how many scans per source and version would change), then again with **apply** ticked. Against local Supabase:
+
+```bash
+cd supabase/functions/ingest-scan
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=<local secret key> \
+  deno run --allow-env --allow-net --allow-read renormalize.ts [--apply]
+```
+
+A scan with no raw payload (none so far) is skipped; manual entries are re-read too.

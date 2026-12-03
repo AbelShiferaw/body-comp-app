@@ -19,6 +19,7 @@ class FakeDexa {
 
   final consents = FakeConsentsRepository();
   final scans = FakeScanRepository();
+  late final manual = FakeManualScanRepository(this);
   late final provider = _FakeBodySpec(this);
   late final backend = _FakeBackend(this);
 
@@ -213,3 +214,26 @@ Scan syntheticScan({
   bodyFatPct: 15.4,
   vatG: 310,
 );
+
+/// Records typed-in scans; refuses like ingest-scan without consent, or
+/// with [error] when set.
+class FakeManualScanRepository implements ManualScanRepository {
+  new(this._dexa);
+
+  final FakeDexa _dexa;
+  final entries = <ManualScanEntry>[];
+  AppException? error;
+
+  @override
+  Future<String> addManualScan(ManualScanEntry entry) async {
+    if (error case final e?) throw e;
+    if (!_dexa.consents.granted.contains(ConsentKind.healthData)) {
+      throw const ValidationException(
+        'no consent',
+        code: ManualScanErrors.consentRequired,
+      );
+    }
+    entries.add(entry);
+    return 'manual-${entries.length}';
+  }
+}
