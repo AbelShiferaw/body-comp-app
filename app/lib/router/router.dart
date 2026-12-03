@@ -7,9 +7,13 @@ import 'package:body_comp/onboarding/onboarding_page.dart';
 import 'package:body_comp/profile/domain/profile.dart';
 import 'package:body_comp/profile/presentation/profile_providers.dart';
 import 'package:body_comp/profile/presentation/profile_setup_page.dart';
+import 'package:body_comp/progress/progress_page.dart';
+import 'package:body_comp/scans/scan_detail_page.dart';
+import 'package:body_comp/scans/scans_page.dart';
 import 'package:body_comp/settings/settings_page.dart';
+import 'package:body_comp/shape/shape_page.dart';
+import 'package:body_comp/shape/shape_photos_page.dart';
 import 'package:body_comp/shell/app_shell.dart';
-import 'package:body_comp/shell/coming_soon_page.dart';
 import 'package:body_mapping/body_mapping.dart' as body show Sex;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,8 +26,11 @@ abstract final class Routes {
   static const home = '/';
   static const progress = '/progress';
   static const scans = '/scans';
+  static String scan(String id) => '/scans/$id';
   static const settings = '/settings';
   static const onboarding = '/onboarding';
+  static const shape = '/shape';
+  static const shapePhotos = '/shape/photos';
 }
 
 typedef _Session = ({AsyncValue<AuthUser?> auth, AsyncValue<Profile?> profile});
@@ -66,25 +73,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),
       ),
+      GoRoute(path: Routes.shape, builder: (_, _) => const ShapePage()),
+      GoRoute(
+        path: Routes.shapePhotos,
+        builder: (_, _) => const ShapePhotosPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell),
         branches: [
           _tab(Routes.home, (_) => const HomePage()),
-          _tab(
-            Routes.progress,
-            (context) => ComingSoonPage(
-              title: context.l10n.tabProgress,
-              body: context.l10n.progressComingSoon,
-              icon: Icons.trending_up,
-            ),
-          ),
+          _tab(Routes.progress, (_) => const ProgressPage()),
           _tab(
             Routes.scans,
-            (context) => ComingSoonPage(
-              title: context.l10n.tabScans,
-              body: context.l10n.scansComingSoon,
-              icon: Icons.article_outlined,
-            ),
+            (_) => const ScansPage(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (_, state) =>
+                    ScanDetailPage(scanId: state.pathParameters['id']!),
+              ),
+            ],
           ),
           _tab(Routes.settings, (_) => const SettingsPage()),
         ],
@@ -95,10 +103,15 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-StatefulShellBranch _tab(String path, WidgetBuilder page) =>
-    StatefulShellBranch(
-      routes: [GoRoute(path: path, builder: (context, _) => page(context))],
-    );
+StatefulShellBranch _tab(
+  String path,
+  WidgetBuilder page, {
+  List<RouteBase> routes = const [],
+}) => StatefulShellBranch(
+  routes: [
+    GoRoute(path: path, builder: (context, _) => page(context), routes: routes),
+  ],
+);
 
 /// Pure redirect rule, unit tested on its own.
 String? appRedirect({

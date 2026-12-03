@@ -12,6 +12,12 @@ void main() {
     expect(p.to.id, 'sample-3');
   });
 
+  test('fromFirst defaults to first vs latest', () {
+    final p = resolvePair(scans, const BodyViewState(fromFirst: true))!;
+    expect(p.from, scans.first);
+    expect(p.to, scans.last);
+  });
+
   test('a single scan is compared with itself', () {
     final p = resolvePair([scans.first], const BodyViewState())!;
     expect(identical(p.from, p.to), isTrue);

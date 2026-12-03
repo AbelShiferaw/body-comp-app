@@ -25,8 +25,8 @@ class BodyViewState {
     this.t = 1,
     this.mode = BodyViewMode.body,
     this.changeMetric = ChangeMetric.fat,
-    this.exaggerate = false,
     this.selected,
+    this.fromFirst = false,
   });
 
   /// Compared scans by id. Null means the defaults: previous and latest.
@@ -38,12 +38,11 @@ class BodyViewState {
   final BodyViewMode mode;
   final ChangeMetric changeMetric;
 
-  /// Multiplies the shape change by [exaggerateGain]. Off by default, and
-  /// the body carries a visible "x3" badge while on.
-  final bool exaggerate;
   final BodyPart? selected;
 
-  static const exaggerateGain = 3.0;
+  /// With no [fromId], compare with the first scan instead of the previous
+  /// one: the whole journey, as Progress shows it.
+  final bool fromFirst;
 
   HeatMetric? get heatMetric => switch (mode) {
     BodyViewMode.body => null,
@@ -60,7 +59,6 @@ class BodyViewState {
     double? t,
     BodyViewMode? mode,
     ChangeMetric? changeMetric,
-    bool? exaggerate,
     BodyPart? Function()? selected,
   }) => BodyViewState(
     fromId: fromId ?? this.fromId,
@@ -68,8 +66,8 @@ class BodyViewState {
     t: t ?? this.t,
     mode: mode ?? this.mode,
     changeMetric: changeMetric ?? this.changeMetric,
-    exaggerate: exaggerate ?? this.exaggerate,
     selected: selected == null ? this.selected : selected(),
+    fromFirst: fromFirst,
   );
 }
 
@@ -77,7 +75,8 @@ class BodyViewState {
 typedef ScanPair = ({BodyScan from, BodyScan to});
 
 /// Resolves [state]'s scan ids against [scans] (sorted oldest first). Falls
-/// back to previous and latest; a single scan is compared with itself.
+/// back to previous (or, with [BodyViewState.fromFirst], first) and latest;
+/// a single scan is compared with itself.
 ScanPair? resolvePair(List<BodyScan> scans, BodyViewState state) {
   if (scans.isEmpty) return null;
   BodyScan? byId(String? id) {
@@ -89,6 +88,8 @@ ScanPair? resolvePair(List<BodyScan> scans, BodyViewState state) {
 
   final to = byId(state.toId) ?? scans.last;
   final toIndex = scans.indexOf(to);
-  final from = byId(state.fromId) ?? scans[toIndex > 0 ? toIndex - 1 : toIndex];
+  final from =
+      byId(state.fromId) ??
+      (state.fromFirst ? scans.first : scans[toIndex > 0 ? toIndex - 1 : 0]);
   return (from: from, to: to);
 }
