@@ -236,6 +236,8 @@ class _BodyViewState extends ConsumerState<BodyView>
       })
       ..listen(bodyScansProvider, (prev, next) {
         // A new scan after the first load (Refresh): show what changed.
+        // Deleting the latest scan also changes the last one, but to a scan
+        // that was already there, so that does not replay.
         final before = prev?.value;
         final after = next.value;
         if (before == null ||
@@ -244,7 +246,10 @@ class _BodyViewState extends ConsumerState<BodyView>
             after.isEmpty) {
           return;
         }
-        if (widget.scope == BodyScope.home && after.last.id != before.last.id) {
+        final latest = after.last.id;
+        if (widget.scope == BodyScope.home &&
+            latest != before.last.id &&
+            before.every((s) => s.id != latest)) {
           _controller.showNewScan(after);
           _playMorph();
         }

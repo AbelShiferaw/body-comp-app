@@ -87,6 +87,14 @@ void main() {
       expect(s.isEstimate, isFalse);
     });
 
+    test('uses the profile height over the scan height', () {
+      expect(
+        toBodyScan(row(), sex: Sex.male, profileHeightCm: 175)!.heightCm,
+        175,
+      );
+      expect(toBodyScan(row(), sex: Sex.male)!.heightCm, 180);
+    });
+
     test('falls back to the profile height', () {
       final s = toBodyScan(
         row(heightCm: null),

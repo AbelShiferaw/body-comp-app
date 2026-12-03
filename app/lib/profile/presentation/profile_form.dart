@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_core/app_core.dart';
 import 'package:app_ui/app_ui.dart';
 import 'package:body_comp/l10n/l10n.dart';
@@ -10,6 +12,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Sex, birth year and height, with a metric/imperial switch. Used by profile
 /// setup and by settings. Calls [onSaved] after a successful save.
+///
+/// With [autosave] (settings) there is no Save button: picking a sex saves at
+/// once, and a typed birth year or height saves when its field loses focus
+/// or the keyboard is done, like the Units and body style switches.
 class ProfileForm extends ConsumerStatefulWidget {
   const new({
     required this.initial,
@@ -17,6 +23,7 @@ class ProfileForm extends ConsumerStatefulWidget {
     this.onSaved,
     this.now,
     this.showUnits = true,
+    this.autosave = false,
     super.key,
   });
 
@@ -30,6 +37,9 @@ class ProfileForm extends ConsumerStatefulWidget {
   /// Shows the cm / ft-in switch next to height. Settings hides it because
   /// its own Units switch sets the same thing.
   final bool showUnits;
+
+  /// Saves each change as it is made instead of on a Save button.
+  final bool autosave;
 
   @override
   ConsumerState<ProfileForm> createState() => _ProfileFormState();
@@ -120,6 +130,17 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     return null;
   }
 
+  /// Saves when `autosave` is on and the form differs from what is saved.
+  void _autosave() {
+    if (!widget.autosave || _saving) return;
+    final initial = widget.initial;
+    final changed =
+        _sex != initial.sex ||
+        int.tryParse(_birthYear.text.trim()) != initial.birthYear ||
+        _heightCm() != initial.heightCm;
+    if (changed) unawaited(_submit());
+  }
+
   Future<void> _submit() async {
     setState(() {
       _submitted = true;
@@ -143,6 +164,13 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
             ),
           );
       widget.onSaved?.call();
+      // A change made while this save ran is saved next, once the form has
+      // the new profile.
+      if (widget.autosave) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _autosave();
+        });
+      }
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -181,10 +209,13 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                   child: _OptionTile(
                     label: label,
                     selected: _sex == sex,
-                    onTap: () => setState(() {
-                      _sex = sex;
-                      _showSexError = false;
-                    }),
+                    onTap: () {
+                      setState(() {
+                        _sex = sex;
+                        _showSexError = false;
+                      });
+                      _autosave();
+                    },
                   ),
                 ),
             ],
@@ -198,23 +229,28 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           ),
           const SizedBox(height: AppSpacing.lg),
           _Label(l10n.profileBirthYearLabel),
-          TextFormField(
-            key: const Key('profile_birthYear'),
-            controller: _birthYear,
-            keyboardType: TextInputType.number,
-            style: numberStyle,
-            inputFormatters: [
-              ...digitsOnly,
-              LengthLimitingTextInputFormatter(4),
-            ],
-            decoration: const InputDecoration(errorMaxLines: 2),
-            validator: (value) {
-              final year = int.tryParse(value?.trim() ?? '');
-              if (year == null || !ProfileRules.isValidBirthYear(year, _now)) {
-                return l10n.profileBirthYearInvalid(ProfileRules.minAge);
-              }
-              return null;
-            },
+          _SaveOnLeave(
+            onLeave: _autosave,
+            child: TextFormField(
+              key: const Key('profile_birthYear'),
+              controller: _birthYear,
+              keyboardType: TextInputType.number,
+              style: numberStyle,
+              inputFormatters: [
+                ...digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
+              decoration: const InputDecoration(errorMaxLines: 2),
+              validator: (value) {
+                final year = int.tryParse(value?.trim() ?? '');
+                if (year == null ||
+                    !ProfileRules.isValidBirthYear(year, _now)) {
+                  return l10n.profileBirthYearInvalid(ProfileRules.minAge);
+                }
+                return null;
+              },
+              onFieldSubmitted: (_) => _autosave(),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Row(
@@ -236,51 +272,55 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                 ),
             ],
           ),
-          if (_units == Units.metric)
-            TextFormField(
-              key: const Key('profile_heightCm'),
-              controller: _cm,
-              style: numberStyle,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                suffixText: l10n.unitCm,
-                errorMaxLines: 2,
-              ),
-              validator: (_) => _validateHeight(),
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpacing.smd,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_heightFeet'),
-                    controller: _feet,
+          _SaveOnLeave(
+            onLeave: _autosave,
+            child: _units == Units.metric
+                ? TextFormField(
+                    key: const Key('profile_heightCm'),
+                    controller: _cm,
                     style: numberStyle,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digitsOnly,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     decoration: InputDecoration(
-                      suffixText: l10n.unitFt,
-                      errorMaxLines: 3,
+                      suffixText: l10n.unitCm,
+                      errorMaxLines: 2,
                     ),
                     validator: (_) => _validateHeight(),
+                    onFieldSubmitted: (_) => _autosave(),
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpacing.smd,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_heightFeet'),
+                          controller: _feet,
+                          style: numberStyle,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnly,
+                          decoration: InputDecoration(
+                            suffixText: l10n.unitFt,
+                            errorMaxLines: 3,
+                          ),
+                          validator: (_) => _validateHeight(),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_heightInches'),
+                          controller: _inches,
+                          style: numberStyle,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: digitsOnly,
+                          decoration: InputDecoration(suffixText: l10n.unitIn),
+                          onFieldSubmitted: (_) => _autosave(),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_heightInches'),
-                    controller: _inches,
-                    style: numberStyle,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: digitsOnly,
-                    decoration: InputDecoration(suffixText: l10n.unitIn),
-                  ),
-                ),
-              ],
-            ),
+          ),
           if (_error case final error?) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -292,17 +332,37 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
               style: TextStyle(color: tokens.danger),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            key: const Key('profile_submit'),
-            label: widget.submitLabel,
-            loading: _saving,
-            onPressed: _submit,
-          ),
+          if (!widget.autosave) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              key: const Key('profile_submit'),
+              label: widget.submitLabel,
+              loading: _saving,
+              onPressed: _submit,
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Calls [onLeave] when focus leaves [child] (any field inside it).
+class _SaveOnLeave extends StatelessWidget {
+  const new({required this.onLeave, required this.child});
+
+  final VoidCallback onLeave;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      if (!focused) onLeave();
+    },
+    child: child,
+  );
 }
 
 /// A small caps section label above a field.

@@ -8,6 +8,7 @@ import 'package:app_dexa_sync/app_dexa_sync.dart';
 import 'package:app_scans/app_scans.dart';
 import 'package:app_ui/app_ui.dart';
 import 'package:body_comp/app/app.dart';
+import 'package:body_comp/app/per_user.dart';
 import 'package:body_comp/body/scan_body_data_source.dart';
 import 'package:body_comp/profile/data/supabase_profile_repository.dart';
 import 'package:body_comp/profile/domain/profile.dart';
@@ -102,20 +103,23 @@ Future<void> bootstrap(Flavor expected) async {
           SupabaseProfileRepository(client),
         ),
         ...dexaSyncOverrides(config: config, client: client, tokens: tokens),
-        scanRepositoryProvider.overrideWithValue(
-          SupabaseScanRepository(client),
+        perUser(scanRepositoryProvider, () => SupabaseScanRepository(client)),
+        perUser(
+          measurementsRepositoryProvider,
+          () => SupabaseMeasurementsRepository(client),
         ),
-        measurementsRepositoryProvider.overrideWithValue(
-          SupabaseMeasurementsRepository(client),
-        ),
-        consentsRepositoryProvider.overrideWithValue(
-          SupabaseConsentsRepository(client),
+        perUser(
+          consentsRepositoryProvider,
+          () => SupabaseConsentsRepository(client),
         ),
         manualScanRepositoryProvider.overrideWithValue(
           SupabaseManualScanRepository(client),
         ),
         bodyDataSourceProvider.overrideWith(
           (ref) => ref.watch(scanBodyDataSourceProvider),
+        ),
+        bodyPrefsOwnerProvider.overrideWith(
+          (ref) => ref.watch(authUserProvider.select((u) => u.value?.id)),
         ),
         bodyMassUnitProvider.overrideWith(
           (ref) => ref.watch(unitsProvider) == Units.imperial
