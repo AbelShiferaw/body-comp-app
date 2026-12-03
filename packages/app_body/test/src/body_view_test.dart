@@ -30,7 +30,7 @@ void main() {
     WidgetTester tester, {
     List<BodyScan>? scans,
     ThemeData? theme,
-    bool showCompare = false,
+    BodyScope scope = BodyScope.home,
   }) async {
     // The game-mode spin never settles; tests turn it on themselves.
     reduceMotion(tester);
@@ -45,7 +45,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: theme ?? AppTheme.light,
-          home: Scaffold(body: BodyView(showCompare: showCompare)),
+          home: Scaffold(body: BodyView(scope: scope)),
         ),
       ),
     );
@@ -77,16 +77,27 @@ void main() {
     expect(renderer.style, BodyStyle.studio);
     expect(find.byKey(const Key('body_pad')), findsNothing);
     expect(find.text('Shape'), findsOneWidget);
-    // The basic look keeps compare controls for the Progress screen.
-    expect(find.byKey(const Key('body_slider')), findsNothing);
-    expect(find.byKey(const Key('body_exaggerate')), findsNothing);
   });
 
-  testWidgets('compare controls show the scan pair', (tester) async {
-    await pump(tester, showCompare: true);
-    expect(find.text('Jul 2, 2026'), findsOneWidget);
-    expect(find.text('Nov 7, 2026'), findsOneWidget);
-    expect(find.byKey(const Key('body_slider')), findsOneWidget);
+  testWidgets('each screen keeps its own scan pair and blend', (tester) async {
+    final container = await pump(tester, scope: BodyScope.progress);
+    final scans = container.read(bodyScansProvider).value!;
+    // Progress starts with the whole journey; Home with the latest change.
+    final progress = container.read(bodyShapesProvider(BodyScope.progress));
+    expect(progress.value!.pair.from.id, scans.first.id);
+    final home = await container.read(
+      bodyShapesProvider(BodyScope.home).future,
+    );
+    expect(home!.pair.from.id, scans[scans.length - 2].id);
+
+    container.read(bodyViewControllerProvider(BodyScope.progress).notifier)
+      ..setT(0.25)
+      ..setMode(BodyViewMode.change);
+    await tester.pump();
+    expect(renderer.t, 0.25);
+    final homeView = container.read(bodyViewControllerProvider(BodyScope.home));
+    expect(homeView.t, 1);
+    expect(homeView.mode, BodyViewMode.body);
   });
 
   testWidgets('draws shapes another screen loaded before it mounted', (
@@ -111,7 +122,7 @@ void main() {
                   ? const BodyView()
                   : Consumer(
                       builder: (context, ref, _) {
-                        ref.watch(bodyShapesProvider);
+                        ref.watch(bodyShapesProvider(BodyScope.home));
                         return const SizedBox();
                       },
                     ),
@@ -125,7 +136,7 @@ void main() {
     );
     for (
       var i = 0;
-      i < 40 && !container.read(bodyShapesProvider).hasValue;
+      i < 40 && !container.read(bodyShapesProvider(BodyScope.home)).hasValue;
       i++
     ) {
       await tester.runAsync(
@@ -133,7 +144,7 @@ void main() {
       );
       await tester.pump();
     }
-    expect(container.read(bodyShapesProvider).value, isNotNull);
+    expect(container.read(bodyShapesProvider(BodyScope.home)).value, isNotNull);
 
     show.value = true;
     for (
@@ -205,25 +216,12 @@ void main() {
     expect(find.text('+5% lean'), findsOneWidget);
   });
 
-  testWidgets('exaggerate reshapes the body and shows the ×3 badge', (
-    tester,
-  ) async {
-    await pump(tester, showCompare: true);
-    final uploads = renderer.shapeUploads;
-    expect(find.text('×3'), findsNothing);
-    await tester.tap(find.byKey(const Key('body_exaggerate')));
-    await tester.pumpAndSettle();
-    expect(find.text('×3'), findsOneWidget);
-    expect(renderer.shapeUploads, greaterThan(uploads));
-  });
-
   testWidgets('scrubbing moves the blend without reshaping', (tester) async {
-    await pump(tester, showCompare: true);
+    final container = await pump(tester, scope: BodyScope.progress);
     final uploads = renderer.shapeUploads;
-    await tester.drag(
-      find.byKey(const Key('body_slider')),
-      const Offset(-2000, 0),
-    );
+    container
+        .read(bodyViewControllerProvider(BodyScope.progress).notifier)
+        .setT(0);
     await tester.pumpAndSettle();
     expect(renderer.t, 0);
     expect(renderer.shapeUploads, uploads);
@@ -233,7 +231,7 @@ void main() {
     final container = await pump(tester);
     // Aim the ray at the belly band of the drawn body (it faces -z).
     final asset = container.read(bodyAssetProvider).value!;
-    final shape = container.read(bodyShapesProvider).value!.b;
+    final shape = container.read(bodyShapesProvider(BodyScope.home)).value!.b;
     var y = 0.0;
     var n = 0;
     for (var v = 0; v < asset.vertexCount; v++) {
@@ -383,7 +381,7 @@ void main() {
     testWidgets('stops while a part is open', (tester) async {
       final container = await pumpGame(tester);
       container
-          .read(bodyViewControllerProvider.notifier)
+          .read(bodyViewControllerProvider(BodyScope.home).notifier)
           .select(BodyPart.belly);
       await tester.pump();
       final at = renderer.pose!.azimuth;
