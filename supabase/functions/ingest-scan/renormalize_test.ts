@@ -47,7 +47,7 @@ Deno.test("a dry run counts what would change and writes nothing", async () => {
   const s = await renormalize(d.deps);
   assertEquals(d.writes.length, 0);
   assertEquals(s.seen, 2);
-  assertEquals(s.changes, { "bodyspec-n0 -> bodyspec-n1": 2 });
+  assertEquals(s.changes, { "bodyspec-n0 -> bodyspec-n2": 2 });
 });
 
 Deno.test("--apply rewrites old versions from the same raw payload", async () => {
@@ -57,12 +57,12 @@ Deno.test("--apply rewrites old versions from the same raw payload", async () =>
   assertEquals(s.rewritten, 1);
   assertEquals(d.writes[0].raw, r.raw);
   assertEquals(d.writes[0].userId, "u1");
-  assertEquals(d.writes[0].scan.normalizer_version, "bodyspec-n1");
+  assertEquals(d.writes[0].scan.normalizer_version, "bodyspec-n2");
 });
 
 Deno.test("skips current versions, missing raw data and unknown sources", async () => {
   const d = deps([
-    row({ normalizer_version: "bodyspec-n1" }),
+    row({ normalizer_version: "bodyspec-n2" }),
     row({ raw: null }),
     row({ source: "pdf" }),
   ]);

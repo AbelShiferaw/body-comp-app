@@ -52,7 +52,153 @@
     "tabScans": "Scans",
     "tabProfile": "Profile",
     "progressComingSoon": "Watch your body change from one scan to the next. Coming soon.",
-    "scansComingSoon": "Every scan you've imported, with its full numbers. Coming soon.",
+    "scansCount": "{count, plural, =1{1 scan} other{{count} scans}}",
+    "@scansCount": {
+        "description": "Above the scan list",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "scansEmptyTitle": "No scans yet",
+    "scansEmptyBody": "Connect your DEXA provider and every scan you've had lands here, with all its numbers.",
+    "scanDate": "{date}",
+    "@scanDate": {
+        "description": "A scan's date, e.g. 'Nov 9, 2026'",
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "yMMMd"
+            }
+        }
+    },
+    "scanSourceBodyspec": "BodySpec · DEXA",
+    "scanSourceFitnescity": "Fitnescity · DEXA",
+    "scanSourcePdf": "DEXA report",
+    "scanSourceManual": "Entered by you",
+    "scanNeedsReviewTitle": "We couldn't read this scan",
+    "scanNeedsReviewBody": "Its numbers didn't pass our checks, so it isn't shown on your body.",
+    "scanChangeSince": "Changes are since your {date} scan.",
+    "@scanChangeSince": {
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "yMMMd"
+            }
+        }
+    },
+    "scanFirst": "Your first scan: nothing to compare with yet.",
+    "scanChangePoints": "{sign}{value} pts",
+    "@scanChangePoints": {
+        "description": "Change of a percentage, e.g. '▼ 1.3 pts'",
+        "placeholders": {
+            "sign": {
+                "type": "String"
+            },
+            "value": {
+                "type": "String"
+            }
+        }
+    },
+    "scanChangeUnit": "{sign}{value} {unit}",
+    "@scanChangeUnit": {
+        "description": "Change of a mass, e.g. '▲ 2.1 lb'",
+        "placeholders": {
+            "sign": {
+                "type": "String"
+            },
+            "value": {
+                "type": "String"
+            },
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "scanNoChange": "no change",
+    "metricWeight": "Weight",
+    "metricBoneMass": "Bone mass",
+    "metricVisceralFat": "Visceral fat",
+    "metricAgRatio": "A/G ratio",
+    "@metricAgRatio": {
+        "description": "Android to gynoid fat ratio (belly vs hips fat)"
+    },
+    "scanTotalsSection": "Totals",
+    "scanRegionsSection": "By region",
+    "scanRegionColumn": "Region",
+    "scanFatPctColumn": "Fat %",
+    "scanFatColumn": "Fat",
+    "scanLeanColumn": "Lean",
+    "regionLeftArm": "Left arm",
+    "regionRightArm": "Right arm",
+    "regionTrunk": "Trunk",
+    "regionLeftLeg": "Left leg",
+    "regionRightLeg": "Right leg",
+    "regionAndroid": "Android",
+    "@regionAndroid": {
+        "description": "DEXA's belly region"
+    },
+    "regionGynoid": "Gynoid",
+    "@regionGynoid": {
+        "description": "DEXA's hips region"
+    },
+    "regionHead": "Head",
+    "scanRegionsHelp": "Masses in {unit}. Android is your belly, gynoid your hips. Head is worked out from your totals.",
+    "@scanRegionsHelp": {
+        "placeholders": {
+            "unit": {
+                "type": "String"
+            }
+        }
+    },
+    "scanBoneSection": "Bone density",
+    "scanBoneSiteColumn": "Site",
+    "scanBmdColumn": "g/cm²",
+    "scanTScoreColumn": "T-score",
+    "scanZScoreColumn": "Z-score",
+    "boneSiteTotal": "Total body",
+    "boneSiteSpine": "Spine",
+    "scanPercentilesSection": "Compared with others",
+    "scanPercentile": "Percentile {value}",
+    "@scanPercentile": {
+        "placeholders": {
+            "value": {
+                "type": "int"
+            }
+        }
+    },
+    "scanReferenceGroup": "Against {group}, as your provider reports it.",
+    "@scanReferenceGroup": {
+        "placeholders": {
+            "group": {
+                "type": "String"
+            }
+        }
+    },
+    "percentileBodyFat": "Body fat",
+    "percentileLeanMassIndex": "Lean mass index",
+    "scanRmrSection": "Resting metabolic rate",
+    "scanRmrHelp": "Calories your body burns at rest, by formula, as your provider estimates them.",
+    "scanKcalPerDay": "{kcal} kcal/day",
+    "@scanKcalPerDay": {
+        "placeholders": {
+            "kcal": {
+                "type": "int",
+                "format": "decimalPattern"
+            }
+        }
+    },
+    "rmrCunningham": "Cunningham",
+    "rmrKatchMcArdle": "Katch-McArdle",
+    "rmrMifflinStJeor": "Mifflin-St Jeor",
+    "rmrHarrisBenedict": "Harris-Benedict",
+    "scanDelete": "Delete this scan",
+    "scanDeleteTitle": "Delete this scan?",
+    "scanDeleteBody": "This removes the scan and all its numbers from the app, and Refresh won't import it again. It stays in your DEXA provider's account.",
+    "scanDeleteConfirm": "Delete",
+    "scanDeleted": "Scan deleted",
+    "scanNotFound": "This scan isn't here anymore.",
     "homeNewScans": "{count, plural, =1{1 new scan} other{{count} new scans}}",
     "@homeNewScans": {
         "description": "After Refresh imported scans",
@@ -200,6 +346,7 @@
     "syncErrorNotInBeta": "BodySpec sync is invite-only for now, and your account isn't on the list yet.",
     "syncErrorSignIn": "Sign in to BodySpec again to keep syncing.",
     "syncErrorForbidden": "BodySpec refused access. We've been told and will look into it.",
+    "syncErrorNoAccount": "BodySpec couldn't find an account for this sign-in. Sign in with the account you use for your BodySpec scans.",
     "syncErrorBusy": "BodySpec is busy right now. Try again in a few minutes.",
     "syncErrorConsent": "We need your consent before importing scans.",
     "syncNoScans": "Your BodySpec account has no scans yet. Book a scan, then tap Refresh on your home screen.",
@@ -258,5 +405,128 @@
     "addScanRegionsIncomplete": "Fill in every region, or leave them all empty",
     "addScanFuture": "The scan date can't be in the future",
     "addScanInvalid": "These numbers don't add up. Check them against your report.",
-    "addScanConsent": "I agree that the app stores and processes my DEXA scan data to build and track my 3D body."
+    "addScanConsent": "I agree that the app stores and processes my DEXA scan data to build and track my 3D body.",
+    "shapeCardTitle": "Make it look like you",
+    "@shapeCardTitle": {
+        "description": "Home card that invites the user to shape the 3D body from photos"
+    },
+    "shapeCardBody": "Your body has standard proportions for now. Two quick photos fit it to yours.",
+    "shapeCardAction": "Add photos",
+    "shapeCardDismiss": "Not now",
+    "shapeTitle": "Your shape",
+    "@shapeTitle": {
+        "description": "Screen with the body measurements the 3D body is fitted to"
+    },
+    "shapeIntro": "Your 3D body uses these measurements for its proportions. Your DEXA scan still sets the fat and lean colors.",
+    "shapeTakePhotos": "Measure from photos",
+    "shapeRetakePhotos": "Take new photos",
+    "shapeEditHint": "Tap a measurement to type in a tape value. It replaces the photo value until your next photos.",
+    "shapeSourcePhoto": "From photos · {date}",
+    "@shapeSourcePhoto": {
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "MMMd"
+            }
+        }
+    },
+    "shapeSourceTape": "Tape · {date}",
+    "@shapeSourceTape": {
+        "placeholders": {
+            "date": {
+                "type": "DateTime",
+                "format": "MMMd"
+            }
+        }
+    },
+    "shapeSourceAverage": "Average for your height",
+    "shapeEditTitle": "{measure} by tape",
+    "@shapeEditTitle": {
+        "placeholders": {
+            "measure": {
+                "type": "String"
+            }
+        }
+    },
+    "shapeEditInvalid": "Enter a number between {min} and {max}",
+    "@shapeEditInvalid": {
+        "placeholders": {
+            "min": {
+                "type": "String"
+            },
+            "max": {
+                "type": "String"
+            }
+        }
+    },
+    "shapeSaved": "Saved. Your body now uses it.",
+    "measureShoulders": "Shoulders",
+    "measureChest": "Chest",
+    "measureWaist": "Waist",
+    "measureHips": "Hips",
+    "measureUpperArm": "Upper arm",
+    "measureThigh": "Thigh",
+    "measureCalf": "Calf",
+    "measureArmLength": "Arm length",
+    "measureLegLength": "Leg length",
+    "measureHowShoulders": "Straight across your back, from the outside of one shoulder to the other.",
+    "measureHowChest": "Around the fullest part of your chest, under your arms.",
+    "measureHowWaist": "Around your narrowest point, between ribs and hips, belly relaxed.",
+    "measureHowHips": "Around the widest part of your hips and buttocks.",
+    "measureHowUpperArm": "Around the middle of your upper arm, relaxed.",
+    "measureHowThigh": "Around the widest part of one thigh, just below the buttock.",
+    "measureHowCalf": "Around the widest part of one calf.",
+    "measureHowArmLength": "From the top of your shoulder to your wrist, arm straight.",
+    "measureHowLegLength": "From the top of your hip bone to your ankle bone.",
+    "photosShapeTitle": "Match your shape",
+    "@photosShapeTitle": {
+        "description": "Guided photo flow, intro step"
+    },
+    "photosShapePrivacy": "Your photos stay on this phone. We measure them here and keep only the measurements.",
+    "photosShapeTipsTitle": "For the best fit",
+    "photosShapeTipSpace": "Prop your phone at waist height about 8 feet (2.5 m) away, or ask a friend. Use the camera's timer.",
+    "photosShapeTipClothes": "Wear fitted clothes, like shorts and a fitted top. Hair off your neck.",
+    "photosShapeTipFrame": "Fit your whole body in the frame, head to heels, against a plain wall.",
+    "photosShapeStart": "Start",
+    "photosFrontTitle": "Front photo",
+    "@photosFrontTitle": {
+        "description": "Step title"
+    },
+    "photosFrontPose": "Face the camera. Feet hip width apart, arms held out a little from your sides so they don't touch your body.",
+    "photosSideTitle": "Side photo",
+    "photosSidePose": "Turn to your side. Stand tall, arms relaxed at your sides.",
+    "photosStep": "Step {step} of 2",
+    "@photosStep": {
+        "placeholders": {
+            "step": {
+                "type": "int"
+            }
+        }
+    },
+    "photosTake": "Take photo",
+    "photosChoose": "Choose from library",
+    "photosRetake": "Retake",
+    "photosNext": "Next",
+    "photosMeasure": "Measure",
+    "photosMeasuring": "Measuring on your phone…",
+    "photosResultTitle": "Your measurements",
+    "photosResultBody": "These shape your 3D body. You can fix any of them with a tape later.",
+    "photosSave": "Use these measurements",
+    "photosProblemNoPerson": "We couldn't find your whole body in the {photo} photo. Step back so you fit head to heels.",
+    "@photosProblemNoPerson": {
+        "placeholders": {
+            "photo": {
+                "type": "String"
+            }
+        }
+    },
+    "photosProblemLegs": "Your legs look together in the front photo. Stand with feet hip width apart.",
+    "photosProblemArms": "Your arms touch your body in the front photo. Hold them out a little from your sides.",
+    "photosProblemMismatch": "The side photo looks like a front photo. Turn sideways to the camera.",
+    "photosProblemUnreadable": "That photo couldn't be opened. Try another one.",
+    "photosProblemAccess": "Allow camera or photo access in Settings to add photos.",
+    "photosFront": "front",
+    "photosSide": "side",
+    "settingsShapeLabel": "Body shape",
+    "settingsShapeHelp": "The measurements your 3D body is fitted to"
 }

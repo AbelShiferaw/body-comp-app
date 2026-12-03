@@ -1,6 +1,7 @@
 import 'package:app_auth/app_auth.dart';
 import 'package:app_body/app_body.dart';
 import 'package:body_comp/home/home_page.dart';
+import 'package:body_comp/scans/scans_page.dart';
 import 'package:body_comp/settings/settings_page.dart';
 import 'package:body_comp/shell/coming_soon_page.dart';
 import 'package:body_mapping/fixtures.dart';
@@ -32,6 +33,7 @@ void main() {
       await tester.tap(find.byKey(const Key('tab_scans')));
       await tester.pumpAndSettle();
       expect(find.text('Scans'), findsNWidgets(2));
+      expect(find.byType(ScansPage), findsOne);
 
       await tester.tap(find.byKey(const Key('tab_profile')));
       await tester.pumpAndSettle();

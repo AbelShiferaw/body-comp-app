@@ -1,4 +1,4 @@
-// BodySpec normalizer, version bodyspec-n1 (LLD "Mapping BodySpec to the
+// BodySpec normalizer, version bodyspec-n2 (LLD "Mapping BodySpec to the
 // normalized scan"). Pure: sections in, NormalizedScan out.
 //
 // Field names read by the BodySpec spike (Nov 14) are relied on directly.
@@ -34,7 +34,8 @@ export type {
   ReviewReason,
 } from "./normalized.ts";
 
-export const BODYSPEC_NORMALIZER = "bodyspec-n1";
+// n2 (Dec 1): weight is the DEXA total mass, not the account intake weight.
+export const BODYSPEC_NORMALIZER = "bodyspec-n2";
 /**
  * Maps one BodySpec result (its detail plus six DEXA sections) to the
  * normalized scan. [now] is injected so tests can pin "not in the future".
@@ -86,15 +87,16 @@ export function normalizeBodySpec(
     reasons.push("height_out_of_range");
   }
 
-  // Weight at scan: the intake weight when BodySpec reports one, else the
-  // DEXA total mass (fat + lean + bone), which is what the scanner weighed.
+  // Weight at scan: the DEXA total mass (fat + lean + bone), which is what
+  // the scanner measured that day. The intake weight is the one on the
+  // BodySpec account, the same on every scan, so it is only a last resort.
   const weightKg = within(
     reasons,
-    firstNum(intake, "weight_kg") ??
-      firstNum(total, "total_mass_kg") ??
+    firstNum(total, "total_mass_kg") ??
       (fatKg !== undefined && leanKg !== undefined && boneKg !== undefined
         ? fatKg + leanKg + boneKg
-        : undefined),
+        : undefined) ??
+      firstNum(intake, "weight_kg"),
     0.001,
     1000,
   );
