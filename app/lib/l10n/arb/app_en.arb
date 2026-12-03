@@ -496,6 +496,7 @@
     "photosSide": "side",
     "settingsShapeLabel": "Body shape",
     "settingsShapeHelp": "The measurements your 3D body is fitted to",
+    "scansComingSoon": "Every scan you've imported, with its full numbers. Coming soon.",
     "progressShare": "Share time-lapse",
     "@progressShare": {
         "description": "Progress header button. The video export is not built yet."
@@ -639,7 +640,6 @@
     "@milestoneNotYet": {
         "description": "Semantics: a milestone that is not reached yet"
     },
-    "metricVisceralFat": "Visceral fat",
     "@metricVisceralFat": {
         "description": "Change card on Progress"
     }
