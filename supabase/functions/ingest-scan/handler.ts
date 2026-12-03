@@ -7,13 +7,33 @@
 
 import { canonicalJson, keepForStorage, sha256Hex } from "./identity.ts";
 import { normalizeBodySpec } from "./normalize_bodyspec.ts";
+import { normalizeManual } from "./normalize_manual.ts";
+import type { NormalizeResult } from "./normalized.ts";
 
 export const MAX_BODY_BYTES = 256 * 1024;
 
-/** Sources this function accepts, each with its normalizer. A source's beta
- * flag is `<source>_sync`, as on the phone (`DexaProvider.betaFlag`). */
-const SOURCES: Record<string, typeof normalizeBodySpec> = {
-  bodyspec: normalizeBodySpec,
+/** Scans one user may post per hour. A first BodySpec sync posts every scan
+ * the user has (rarely more than a few dozen); after that only new ones. */
+export const INGEST_LIMIT_PER_HOUR = 60;
+
+export interface Source {
+  normalize(
+    providerScanId: string,
+    sections: Record<string, unknown>,
+    now: Date,
+  ): NormalizeResult;
+  /** Server flag the user must be allowed by, as on the phone
+   * (`DexaProvider.betaFlag`). Absent: open to everyone. */
+  betaFlag?: string;
+  /** Typed by the user: refuse a failing entry (422) so they can fix it,
+   * instead of storing it for review as a provider import is. */
+  refuseInvalid?: boolean;
+}
+
+/** Sources this function accepts. */
+export const SOURCES: Record<string, Source> = {
+  bodyspec: { normalize: normalizeBodySpec, betaFlag: "bodyspec_sync" },
+  manual: { normalize: normalizeManual, refuseInvalid: true },
 };
 
 export interface IngestOutcome {
@@ -25,6 +45,9 @@ export interface Deps {
   /** The user id of a valid access token, or null. */
   userIdFor(jwt: string): Promise<string | null>;
   featureEnabled(userId: string, feature: string): Promise<boolean>;
+  /** Counts one request and returns false once the user is over
+   * [INGEST_LIMIT_PER_HOUR]. */
+  withinRateLimit(userId: string): Promise<boolean>;
   /** Throws [ConsentRequiredError] when health_data consent is missing. */
   ingest(userId: string, raw: unknown, scan: unknown): Promise<IngestOutcome>;
   log(event: Record<string, unknown>): void;
@@ -45,6 +68,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const userId = jwt ? await deps.userIdFor(jwt) : null;
   if (!userId) return fail(401, "unauthorized");
   const userRef = (await sha256Hex(userId)).slice(0, 12);
+  if (!(await deps.withinRateLimit(userId))) {
+    deps.log({
+      event: "ingest_refused",
+      reason: "rate_limited",
+      user: userRef,
+    });
+    return Response.json({ error: "too_many_requests" }, {
+      status: 429,
+      headers: { "retry-after": "3600" },
+    });
+  }
 
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) return fail(413, "payload_too_large");
@@ -85,18 +119,19 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return fail(400, "invalid_request");
   }
 
-  if (!(await deps.featureEnabled(userId, `${source}_sync`))) {
+  const { normalize, betaFlag, refuseInvalid } = SOURCES[source];
+  if (betaFlag && !(await deps.featureEnabled(userId, betaFlag))) {
     deps.log({ event: "ingest_refused", reason: "not_in_beta", user: userRef });
     return fail(403, "not_in_beta");
   }
 
   const stripped = keepForStorage(source, sections as Record<string, unknown>);
   const contentSha256 = await sha256Hex(canonicalJson(stripped));
-  const { scan, reasons } = SOURCES[source](
-    providerScanId,
-    stripped,
-    deps.now(),
-  );
+  const { scan, reasons } = normalize(providerScanId, stripped, deps.now());
+  if (refuseInvalid && reasons.length > 0) {
+    deps.log({ event: "ingest_refused", reason: "invalid_entry", source });
+    return Response.json({ error: "invalid_entry", reasons }, { status: 422 });
+  }
   const raw = {
     fetched_at: new Date(fetchedAt).toISOString(),
     payload: stripped,

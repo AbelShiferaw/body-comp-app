@@ -8,5 +8,7 @@
   "BODYSPEC_CLIENT_ID": "",
   "BODYSPEC_REDIRECT_URL": "com.abelshiferaw.bodycomp.stg:/oauthredirect",
   "BODYSPEC_ISSUER": "https://auth.bodyspec.com/realms/bodyspec",
-  "BODYSPEC_API_URL": "https://app.bodyspec.com/api/v1"
+  "BODYSPEC_API_URL": "https://app.bodyspec.com/api/v1",
+  "TURNSTILE_SITE_KEY": "",
+  "TURNSTILE_BASE_URL": ""
 }

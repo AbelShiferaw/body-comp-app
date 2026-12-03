@@ -19,6 +19,7 @@ class AppConfig {
     this.googleIosClientId,
     this.googleWebClientId,
     this.bodySpec,
+    this.captcha,
   });
 
   /// Builds the config from `--dart-define` values and validates it.
@@ -38,6 +39,8 @@ class AppConfig {
     'BODYSPEC_REDIRECT_URL': String.fromEnvironment('BODYSPEC_REDIRECT_URL'),
     'BODYSPEC_ISSUER': String.fromEnvironment('BODYSPEC_ISSUER'),
     'BODYSPEC_API_URL': String.fromEnvironment('BODYSPEC_API_URL'),
+    'TURNSTILE_SITE_KEY': String.fromEnvironment('TURNSTILE_SITE_KEY'),
+    'TURNSTILE_BASE_URL': String.fromEnvironment('TURNSTILE_BASE_URL'),
   });
 
   /// Builds the config from raw values. Used by [AppConfig.fromEnvironment]
@@ -61,6 +64,7 @@ class AppConfig {
     }
     final logLevel = values['LOG_LEVEL'] ?? '';
     final bodySpec = BodySpecConfig._fromMap(values);
+    final captcha = CaptchaConfig._fromMap(values);
     return AppConfig(
       flavor: flavor,
       supabaseUrl: url.toString(),
@@ -69,6 +73,7 @@ class AppConfig {
       googleIosClientId: _optional(values['GOOGLE_IOS_CLIENT_ID']),
       googleWebClientId: _optional(values['GOOGLE_WEB_CLIENT_ID']),
       bodySpec: bodySpec,
+      captcha: captcha,
     );
   }
 
@@ -94,6 +99,10 @@ class AppConfig {
   /// BodySpec sync settings, or null when this build has no BodySpec client
   /// (the link is then hidden). Publishable: a PKCE public client.
   final BodySpecConfig? bodySpec;
+
+  /// Cloudflare Turnstile settings for sign-in, or null when this build sends
+  /// no CAPTCHA token. Publishable: the secret lives in Supabase Auth.
+  final CaptchaConfig? captcha;
 
   @override
   String toString() =>
@@ -155,5 +164,33 @@ class BodySpecConfig {
       issuer: https('BODYSPEC_ISSUER'),
       apiUrl: https('BODYSPEC_API_URL'),
     );
+  }
+}
+
+/// Cloudflare Turnstile, which Supabase Auth checks on sign-up and sign-in
+/// once CAPTCHA protection is on for the project. The site key is public; on a
+/// phone the widget runs in a hidden web view that claims to be [baseUrl],
+/// which must be one of the widget's allowed domains in Cloudflare.
+@immutable
+class CaptchaConfig {
+  const new({required this.siteKey, required this.baseUrl});
+
+  final String siteKey;
+  final Uri baseUrl;
+
+  /// Null while TURNSTILE_SITE_KEY is unset; a [ConfigException] when the key
+  /// is set but TURNSTILE_BASE_URL is missing or not https.
+  static CaptchaConfig? _fromMap(Map<String, String> values) {
+    final key = AppConfig._optional(values['TURNSTILE_SITE_KEY']);
+    if (key == null) return null;
+    final base = Uri.tryParse(
+      AppConfig._optional(values['TURNSTILE_BASE_URL']) ?? '',
+    );
+    if (base == null || base.scheme != 'https' || base.host.isEmpty) {
+      throw const ConfigException(
+        "TURNSTILE_BASE_URL must be an https URL on the widget's domain list",
+      );
+    }
+    return CaptchaConfig(siteKey: key, baseUrl: base);
   }
 }

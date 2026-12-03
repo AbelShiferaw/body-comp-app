@@ -83,6 +83,7 @@ class ScanBodyDataSource implements BodyDataSource {
 /// One scan row as the 3D body needs it, or null when the row lacks the
 /// totals, height or a limb/trunk region (the body cannot be drawn without
 /// them). Head and other derived regions are not part of the body shape.
+/// A manual scan with totals only is drawn from a population split.
 BodyScan? toBodyScan(db.Scan row, {required Sex sex, double? profileHeightCm}) {
   double kg(int g) => g / 1000;
   RegionMass? mass(db.BodyRegion r) => switch (row.regions[r]) {
@@ -94,20 +95,36 @@ BodyScan? toBodyScan(db.Scan row, {required Sex sex, double? profileHeightCm}) {
     null => null,
   };
 
-  final regions = <BodyRegion, RegionMass>{};
+  final height = row.heightCm ?? profileHeightCm;
+  final (fat, lean) = (row.fatG, row.leanG);
+  if (height == null || height <= 0) return null;
+  if (fat == null || lean == null) return null;
+
+  var regions = <BodyRegion, RegionMass>{};
   for (final r in BodyRegion.values) {
     final m = mass(db.BodyRegion.fromKey(r.key));
-    if (m == null) return null;
+    if (m == null) break;
     regions[r] = m;
+  }
+  // A typed-in scan without regions: spread its totals like the average
+  // body. Still a DEXA scan (its numbers are real, only where the mass sits
+  // is assumed), so not an estimate. Provider scans always need regions.
+  final totalsOnly =
+      row.source == db.ScanSource.manual &&
+      row.regions.keys.every((r) => r == db.BodyRegion.head);
+  if (totalsOnly) {
+    regions = ShapeReference.forSex(sex)
+        .splitTotals(leanKg: kg(lean), fatKg: kg(fat));
+  } else if (regions.length < BodyRegion.values.length) {
+    return null;
   }
   final bands = <FatBand, RegionMass>{
     for (final b in FatBand.values) b: ?mass(db.BodyRegion.fromKey(b.key)),
   };
 
-  final height = row.heightCm ?? profileHeightCm;
-  final (fat, lean, bone) = (row.fatG, row.leanG, row.boneG);
-  if (height == null || height <= 0) return null;
-  if (fat == null || lean == null || bone == null) return null;
+  // A typed-in report may leave out bone; the weight then holds it.
+  final bone = row.boneG ?? _boneFromWeight(row);
+  if (bone == null) return null;
 
   return BodyScan(
     id: row.id,
@@ -121,4 +138,16 @@ BodyScan? toBodyScan(db.Scan row, {required Sex sex, double? profileHeightCm}) {
     totalBoneKg: kg(bone),
     visceralFatG: row.vatG?.toDouble(),
   );
+}
+
+/// Bone mass for a manual scan that has a weight but no bone: what the
+/// weight leaves after fat and lean, or a typical 4% of the weight when that
+/// is implausible (scale weight and DEXA total mass rarely match exactly).
+int? _boneFromWeight(db.Scan row) {
+  final (w, fat, lean) = (row.weightG, row.fatG, row.leanG);
+  if (row.source != db.ScanSource.manual || w == null) return null;
+  final leftover = w - fat! - lean!;
+  return leftover >= w * 0.01 && leftover <= w * 0.08
+      ? leftover
+      : (w * 0.04).round();
 }

@@ -259,6 +259,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       'Confirm your email first. Check your inbox for the link.',
     ValidationException(code: 'email_address_invalid') =>
       'Enter a valid email address.',
+    ValidationException(code: 'captcha_failed') =>
+      'We could not confirm this device. Check your connection and try again.',
     ValidationException(code: 'over_request_rate_limit') ||
     ValidationException(
       code: 'over_email_send_rate_limit',

@@ -29,6 +29,8 @@ cd app && flutter run --flavor development -t lib/main_development.dart --dart-d
 | `BODYSPEC_REDIRECT_URL` | with the client id | `<bundle id>:/oauthredirect`, e.g. `com.abelshiferaw.bodycomp.dev:/oauthredirect`. Must match the client registration and the Android `appAuthRedirectScheme` |
 | `BODYSPEC_ISSUER` | with the client id | `https://auth.bodyspec.com/realms/bodyspec` |
 | `BODYSPEC_API_URL` | with the client id | `https://app.bodyspec.com/api/v1` |
+| `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key. When set, sign-up and sign-in send a CAPTCHA token, which Supabase Auth checks once CAPTCHA protection is on (see [docs/security.md](../../docs/security.md)) |
+| `TURNSTILE_BASE_URL` | with the site key | `https://<a domain on the widget's hostname list>/`; the phone's hidden web view presents itself as this page |
 
 ## What never goes here
 

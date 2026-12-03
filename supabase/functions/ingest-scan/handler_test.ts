@@ -19,6 +19,7 @@ function fakeDeps(overrides: Partial<Deps> = {}) {
   const deps: Deps = {
     userIdFor: (jwt) => Promise.resolve(jwt === "good" ? "user-1" : null),
     featureEnabled: () => Promise.resolve(true),
+    withinRateLimit: () => Promise.resolve(true),
     ingest: (_u, raw, scan) => {
       calls.push({ raw, scan });
       return Promise.resolve({ scan_id: "scan-1", status: "created" });
@@ -115,12 +116,6 @@ for (
       "unsupported_source",
     ],
     [
-      "manual not yet",
-      post({ ...valid, source: "manual" }),
-      400,
-      "unsupported_source",
-    ],
-    [
       "bad scan id",
       post({ ...valid, provider_scan_id: "../x" }),
       400,
@@ -155,6 +150,30 @@ for (
   });
 }
 
+Deno.test("refuses a user over the hourly limit before reading the body", async () => {
+  const { deps, calls, logs } = fakeDeps({
+    withinRateLimit: () => Promise.resolve(false),
+  });
+  const res = await handle(post("not json"), deps);
+  assertEquals(res.status, 429);
+  assertEquals(res.headers.get("retry-after"), "3600");
+  assertEquals(await res.json(), { error: "too_many_requests" });
+  assertEquals(calls.length, 0);
+  assertEquals(logs[0].reason, "rate_limited");
+});
+
+Deno.test("an unauthenticated request does not count against a limit", async () => {
+  let counted = 0;
+  const { deps } = fakeDeps({
+    withinRateLimit: () => {
+      counted++;
+      return Promise.resolve(true);
+    },
+  });
+  assertEquals((await handle(post(valid, "bad"), deps)).status, 401);
+  assertEquals(counted, 0);
+});
+
 Deno.test("refuses users outside the BodySpec beta", async () => {
   let asked: string | undefined;
   const { deps, calls } = fakeDeps({
@@ -187,4 +206,54 @@ Deno.test("a database failure is a 500 and logs no detail", async () => {
   assertEquals(res.status, 500);
   assertEquals((await res.json()).error, "ingest_failed");
   assert(!JSON.stringify(logs).includes("12400"));
+});
+
+const manual = {
+  source: "manual",
+  provider_scan_id: "3b7f0a52-9c1e-4d8b-a6f2-5e0c9d1b7a43",
+  fetched_at: "2026-11-18T12:00:00Z",
+  sections: {
+    entry: {
+      scanned_on: "2026-11-08",
+      weight_kg: 70,
+      body_fat_pct: 10,
+      lean_kg: 60,
+      note: "my DEXA at the gym",
+    },
+  },
+};
+
+Deno.test("manual entry needs no beta flag and keeps only the numbers", async () => {
+  let asked = false;
+  const { deps, calls } = fakeDeps({
+    featureEnabled: () => {
+      asked = true;
+      return Promise.resolve(false);
+    },
+  });
+  const res = await handle(post(manual), deps);
+  assertEquals(res.status, 200);
+  assertEquals(asked, false);
+  assertEquals(calls[0].scan.source, "manual");
+  assertEquals(calls[0].raw.payload, {
+    entry: {
+      scanned_on: "2026-11-08",
+      weight_kg: 70,
+      body_fat_pct: 10,
+      lean_kg: 60,
+    },
+  });
+});
+
+Deno.test("a manual entry that fails a check is refused with its reasons", async () => {
+  const { deps, calls } = fakeDeps();
+  const bad = structuredClone(manual);
+  bad.sections.entry.body_fat_pct = 90;
+  const res = await handle(post(bad), deps);
+  assertEquals(res.status, 422);
+  assertEquals(await res.json(), {
+    error: "invalid_entry",
+    reasons: ["body_fat_out_of_range", "totals_do_not_add_up"],
+  });
+  assertEquals(calls.length, 0);
 });

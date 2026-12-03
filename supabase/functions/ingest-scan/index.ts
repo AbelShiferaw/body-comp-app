@@ -3,7 +3,12 @@
 // never leaves the server.
 
 import { createClient } from "@supabase/supabase-js";
-import { ConsentRequiredError, type Deps, handle } from "./handler.ts";
+import {
+  ConsentRequiredError,
+  type Deps,
+  handle,
+  INGEST_LIMIT_PER_HOUR,
+} from "./handler.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -22,6 +27,16 @@ const deps: Deps = {
       p_feature: feature,
     });
     if (error) throw new Error(`feature check failed: ${error.code}`);
+    return data === true;
+  },
+  async withinRateLimit(userId) {
+    const { data, error } = await admin.rpc("take_rate_limit", {
+      p_subject: `user:${userId}`,
+      p_bucket: "ingest_scan",
+      p_limit: INGEST_LIMIT_PER_HOUR,
+      p_window_seconds: 3600,
+    });
+    if (error) throw new Error(`rate limit check failed: ${error.code}`);
     return data === true;
   },
   async ingest(userId, raw, scan) {

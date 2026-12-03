@@ -162,6 +162,12 @@ class _Header extends StatelessWidget {
             Flexible(child: _ScanChip(scan: s)),
           ],
           IconButton(
+            key: const Key('home_add_scan'),
+            tooltip: l10n.homeAddScan,
+            onPressed: () => context.push(Routes.addScan),
+            icon: const Icon(Icons.add),
+          ),
+          IconButton(
             key: const Key('home_refresh'),
             tooltip: l10n.homeRefresh,
             onPressed: refreshing ? null : onRefresh,
@@ -519,6 +525,12 @@ class _EmptyState extends StatelessWidget {
               key: const Key('home_connect'),
               label: l10n.homeEmptyAction,
               onPressed: () => context.push(Routes.onboarding),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              key: const Key('home_add_manual'),
+              onPressed: () => context.push(Routes.addScan),
+              child: Text(l10n.homeEmptyManual),
             ),
           ],
         ),

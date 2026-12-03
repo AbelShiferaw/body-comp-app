@@ -1,6 +1,7 @@
 import 'package:app_auth/app_auth.dart';
 import 'package:app_body/app_body.dart';
 import 'package:app_ui/app_ui.dart';
+import 'package:body_comp/add_scan/add_scan_page.dart';
 import 'package:body_comp/home/home_page.dart';
 import 'package:body_comp/l10n/l10n.dart';
 import 'package:body_comp/onboarding/onboarding_page.dart';
@@ -29,11 +30,16 @@ abstract final class Routes {
   static String scan(String id) => '/scans/$id';
   static const settings = '/settings';
   static const onboarding = '/onboarding';
+  static const addScan = '/add-scan';
   static const shape = '/shape';
   static const shapePhotos = '/shape/photos';
 }
 
 typedef _Session = ({AsyncValue<AuthUser?> auth, AsyncValue<Profile?> profile});
+
+/// The root navigator, whose overlay hosts app-wide helpers such as the
+/// hidden CAPTCHA web view.
+final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// The app's routes. Signed-out users always land on sign-in; signed-in users
 /// fill in their profile before anything else. Feature modules add their
@@ -49,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(session.dispose);
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: Routes.splash,
     refreshListenable: session,
     redirect: (context, state) => appRedirect(
@@ -73,6 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),
       ),
+      GoRoute(path: Routes.addScan, builder: (_, _) => const AddScanPage()),
       GoRoute(path: Routes.shape, builder: (_, _) => const ShapePage()),
       GoRoute(
         path: Routes.shapePhotos,
