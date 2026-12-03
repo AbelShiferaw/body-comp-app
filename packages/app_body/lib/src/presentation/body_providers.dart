@@ -9,6 +9,8 @@ import 'package:app_core/app_core.dart';
 import 'package:body_mapping/body_mapping.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart'
+    show FutureProviderFamily, NotifierProviderFamily;
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _log = AppLogger('body');
@@ -92,40 +94,57 @@ final bodyProportionsProvider = FutureProvider<Map<Proportion, double>>((
 /// The two end shapes the renderer blends between, for the compared scans.
 typedef BodyShapes = ({ScanPair pair, BodyGeometry a, BodyGeometry b});
 
-/// Shapes for the current pair. Recomputed only when the pair, the
-/// exaggerate toggle or the body's frame changes, never while scrubbing.
-final bodyShapesProvider = FutureProvider<BodyShapes?>((ref) async {
-  final scans = await ref.watch(bodyScansProvider.future);
-  final view = ref.watch(
-    bodyViewControllerProvider.select(
-      (s) => (from: s.fromId, to: s.toId, exaggerate: s.exaggerate),
-    ),
-  );
-  final pair = resolvePair(
-    scans,
-    BodyViewState(fromId: view.from, toId: view.to),
-  );
-  if (pair == null) return null;
-  final mapper = await ref.watch(bodyMapperProvider.future);
-  final proportions = await ref.watch(bodyProportionsProvider.future);
-  final sw = Stopwatch()..start();
-  final w = mapper.pairWeights(
-    pair.from,
-    pair.to,
-    gain: view.exaggerate ? BodyViewState.exaggerateGain : 1,
-  );
-  final a = mapper.geometryFor(w.from, proportions: proportions);
-  final b = identical(pair.from, pair.to)
-      ? a
-      : mapper.geometryFor(w.to, proportions: proportions);
-  _log.debug('Shaped scan pair in ${sw.elapsedMilliseconds} ms');
-  return (pair: pair, a: a, b: b);
-});
+/// Which screen a body belongs to. Each keeps its own compared scans,
+/// blend, view mode and open part, so scrubbing on Progress never moves the
+/// body on Home.
+enum BodyScope {
+  /// Home: the latest scan, compared with the previous one.
+  home,
 
-/// UI state of the body screen.
+  /// Progress: any two scans, the first and latest by default.
+  progress,
+}
+
+/// Shapes for the current pair. Recomputed only when the pair or the body's
+/// frame changes, never while scrubbing.
+final FutureProviderFamily<BodyShapes?, BodyScope> bodyShapesProvider =
+    FutureProvider.family<BodyShapes?, BodyScope>((ref, scope) async {
+      final scans = await ref.watch(bodyScansProvider.future);
+      final view = ref.watch(
+        bodyViewControllerProvider(
+          scope,
+        ).select((s) => (from: s.fromId, to: s.toId, fromFirst: s.fromFirst)),
+      );
+      final pair = resolvePair(
+        scans,
+        BodyViewState(
+          fromId: view.from,
+          toId: view.to,
+          fromFirst: view.fromFirst,
+        ),
+      );
+      if (pair == null) return null;
+      final mapper = await ref.watch(bodyMapperProvider.future);
+      final proportions = await ref.watch(bodyProportionsProvider.future);
+      final sw = Stopwatch()..start();
+      final w = mapper.pairWeights(pair.from, pair.to);
+      final a = mapper.geometryFor(w.from, proportions: proportions);
+      final b = identical(pair.from, pair.to)
+          ? a
+          : mapper.geometryFor(w.to, proportions: proportions);
+      _log.debug('Shaped scan pair in ${sw.elapsedMilliseconds} ms');
+      return (pair: pair, a: a, b: b);
+    });
+
+/// UI state of one screen's body ([BodyScope]).
 class BodyViewController extends Notifier<BodyViewState> {
+  new(this.scope);
+
+  final BodyScope scope;
+
   @override
-  BodyViewState build() => const BodyViewState();
+  BodyViewState build() =>
+      BodyViewState(fromFirst: scope == BodyScope.progress);
 
   void setMode(BodyViewMode mode) => state = state.copyWith(mode: mode);
 
@@ -136,9 +155,6 @@ class BodyViewController extends Notifier<BodyViewState> {
 
   void compare({required String fromId, required String toId}) =>
       state = state.copyWith(fromId: fromId, toId: toId, t: 1);
-
-  void toggleExaggerate() =>
-      state = state.copyWith(exaggerate: !state.exaggerate);
 
   void select(BodyPart? part) => state = state.copyWith(
     selected: () => part == state.selected ? null : part,
@@ -157,8 +173,11 @@ class BodyViewController extends Notifier<BodyViewState> {
   }
 }
 
-final bodyViewControllerProvider =
-    NotifierProvider<BodyViewController, BodyViewState>(BodyViewController.new);
+final NotifierProviderFamily<BodyViewController, BodyViewState, BodyScope>
+bodyViewControllerProvider =
+    NotifierProvider.family<BodyViewController, BodyViewState, BodyScope>(
+      BodyViewController.new,
+    );
 
 /// Remembers the body look settings across launches.
 abstract interface class BodyStyleStore {
@@ -247,24 +266,21 @@ class BodyStyleController extends Notifier<BodyStyle> {
 final bodyStyleSettingProvider =
     NotifierProvider<BodyStyleController, BodyStyle>(BodyStyleController.new);
 
-/// Game mode, off by default: the hologram avatar, plus the game pieces the
-/// app shows with it (level badge, next-scan bar).
+/// Game mode, on by default: the hologram avatar, plus the game pieces the
+/// app shows with it (level badge, next-scan bar). Only an explicit switch in
+/// Settings is saved, so anyone who never touched it gets the default.
 class GameModeController extends Notifier<bool> {
   @override
   bool build() {
     // Reloads when the account (and so the store) changes.
     ref.watch(bodyStyleStoreProvider);
     unawaited(_load());
-    return false;
+    return true;
   }
 
   Future<void> _load() async {
     try {
-      final store = ref.read(bodyStyleStoreProvider);
-      // Someone who picked the old Hologram style keeps that look.
-      final on =
-          await store.readGameMode() ??
-          await store.read() == BodyStyle.hologram;
+      final on = await ref.read(bodyStyleStoreProvider).readGameMode() ?? true;
       if (ref.mounted) state = on;
     } on Object catch (e, s) {
       _log.warning('Could not read the game mode setting', e, s);

@@ -25,7 +25,8 @@ Deno.test("maps a full result to grams, with a derived head", () => {
   assertEquals(scan.normalizer_version, BODYSPEC_NORMALIZER);
   assertEquals(scan.scanned_at, "2026-10-04T16:20:00.000Z");
   assertEquals(scan.height_cm, 180.3);
-  assertEquals(scan.weight_g, 81200);
+  // The DEXA total mass, not the account's intake weight (81.2 kg).
+  assertEquals(scan.weight_g, 80820);
   assertEquals(scan.fat_g, 12400);
   assertEquals(scan.lean_g, 64900);
   assertEquals(scan.bone_g, 3520);
@@ -86,8 +87,14 @@ Deno.test("a missing optional section imports without it", () => {
   assertEquals(scan.bone_density, []);
   assertEquals(scan.percentiles, []);
   assertEquals(scan.rmr, undefined);
-  // Falls back to the DEXA total mass.
   assertEquals(scan.weight_g, 80820);
+});
+
+Deno.test("uses the intake weight only without DEXA masses", () => {
+  const s = fixture();
+  delete s.composition.total.bone_mass_kg;
+  const { scan } = normalize(s);
+  assertEquals(scan.weight_g, 81200);
 });
 
 Deno.test("rounds kg to whole grams", () => {
@@ -184,7 +191,7 @@ for (
     ],
     [
       "weight of 0",
-      (s: any) => (s["scan-info"].patient_intake.weight_kg = 0),
+      (s: any) => (s.composition.total.total_mass_kg = 0),
       (scan: any) => scan.weight_g,
     ],
     [
