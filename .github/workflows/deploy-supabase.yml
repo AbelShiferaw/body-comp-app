@@ -29,6 +29,10 @@ on:
         description: "Only run the smoke test against the live API (deploy nothing)"
         type: boolean
         default: false
+      check_rate_limits:
+        description: "Also check the rate limits (about 70 more calls, with throwaway users)"
+        type: boolean
+        default: false
 
 # One deploy at a time, in order; never cancel a migration half way.
 concurrency:
@@ -100,4 +104,5 @@ jobs:
           SUPABASE_URL="https://$PROJECT_REF.supabase.co" \
           SUPABASE_PUBLISHABLE_KEY="$publishable" \
           SUPABASE_SECRET_KEY="$secret" \
+          SMOKE_RATE_LIMITS="${{ inputs.check_rate_limits && '1' || '' }}" \
             deno run --allow-env --allow-net tool/smoke/smoke_test.ts

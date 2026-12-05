@@ -16,6 +16,11 @@ const publishableKey = requireEnv("SUPABASE_PUBLISHABLE_KEY");
 const secretKey = requireEnv("SUPABASE_SECRET_KEY");
 
 const HEALTH_CONSENT = "health-data-2026-11";
+/** SMOKE_RATE_LIMITS=1 also checks the rate limits (about 70 calls more). */
+const checkRateLimits = Deno.env.get("SMOKE_RATE_LIMITS") === "1";
+// As in the ingest-scan and join-waitlist handlers.
+const INGEST_LIMIT_PER_HOUR = 60;
+const WAITLIST_PER_VISITOR_PER_HOUR = 5;
 const runId = crypto.randomUUID().slice(0, 8);
 const results: { name: string; ok: boolean; detail: string }[] = [];
 
@@ -51,11 +56,18 @@ interface Reply {
 async function call(
   method: string,
   path: string,
-  opts: { key?: string; jwt?: string; body?: unknown; prefer?: string } = {},
+  opts: {
+    key?: string;
+    jwt?: string;
+    body?: unknown;
+    prefer?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<Reply> {
   const headers: Record<string, string> = {
     ...keyHeaders(opts.key ?? publishableKey),
     "content-type": "application/json",
+    ...opts.headers,
   };
   if (opts.jwt) headers.authorization = `Bearer ${opts.jwt}`;
   if (opts.prefer) headers.prefer = opts.prefer;
@@ -149,6 +161,7 @@ async function run() {
 
   const a = await createUser("a");
   const b = await createUser("b");
+  secondUser = b;
   check("test users created and signed in", true);
 
   const profile = await call("GET", `/rest/v1/profiles?select=id`, {
@@ -357,6 +370,79 @@ async function run() {
   }
 }
 
+async function rateLimits(user: TestUser) {
+  // ingest-scan counts a call before reading its body, so empty bodies
+  // (400 invalid_json) use up the hour without writing anything.
+  const statuses: number[] = [];
+  for (let i = 0; i <= INGEST_LIMIT_PER_HOUR; i++) {
+    const res = await fetch(`${url}/functions/v1/ingest-scan`, {
+      method: "POST",
+      headers: {
+        ...keyHeaders(publishableKey),
+        authorization: `Bearer ${user.jwt}`,
+      },
+      body: "",
+    });
+    statuses.push(res.status);
+    const retryAfter = res.headers.get("retry-after");
+    await res.body?.cancel();
+    if (res.status === 429) {
+      check(
+        `ingest-scan answers 429 after ${INGEST_LIMIT_PER_HOUR} calls an hour`,
+        i === INGEST_LIMIT_PER_HOUR && retryAfter === "3600",
+        `429 on call ${i + 1}, retry-after ${retryAfter}`,
+      );
+      break;
+    }
+  }
+  if (!statuses.includes(429)) {
+    check(
+      `ingest-scan answers 429 after ${INGEST_LIMIT_PER_HOUR} calls an hour`,
+      false,
+      `no 429 in ${statuses.length} calls`,
+    );
+  }
+
+  // join-waitlist, per visitor. A made-up visitor address (TEST-NET-3,
+  // never a real visitor) keeps real IPs out of it.
+  const visitor = `203.0.113.${1 + Math.floor(Math.random() * 254)}`;
+  const emails: string[] = [];
+  let refusedAt = 0;
+  for (let i = 1; i <= WAITLIST_PER_VISITOR_PER_HOUR + 1; i++) {
+    const email = `smoke-${runId}-rl${i}@example.com`;
+    const res = await call("POST", "/functions/v1/join-waitlist", {
+      body: { email, consent_version: "smoke-test" },
+      headers: { "x-visitor-ip": visitor },
+    });
+    if (res.status === 200) emails.push(email);
+    if (res.status === 403 && errorCode(res) === "captcha_failed") {
+      console.log(
+        "SKIP  join-waitlist rate limit  (Turnstile is on; calls need a token)",
+      );
+      refusedAt = -1;
+      break;
+    }
+    if (res.status === 429) {
+      refusedAt = i;
+      break;
+    }
+  }
+  if (refusedAt !== -1) {
+    check(
+      `join-waitlist answers 429 after ${WAITLIST_PER_VISITOR_PER_HOUR} signups per visitor an hour`,
+      refusedAt === WAITLIST_PER_VISITOR_PER_HOUR + 1,
+      refusedAt ? `429 on call ${refusedAt}` : "no 429",
+    );
+  }
+  for (const email of emails) {
+    await call(
+      "DELETE",
+      `/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`,
+      { key: secretKey },
+    );
+  }
+}
+
 async function cleanUp() {
   for (const user of createdUsers) {
     // Deleting the user cascades to profile, consents, scans and regions.
@@ -382,8 +468,11 @@ async function cleanUp() {
 const deleteUser = (id: string) =>
   call("DELETE", `/auth/v1/admin/users/${id}`, { key: secretKey });
 
+let secondUser: TestUser | undefined;
+
 try {
   await run();
+  if (checkRateLimits && secondUser) await rateLimits(secondUser);
 } catch (e) {
   check("smoke test ran to the end", false, (e as Error).message);
 } finally {
