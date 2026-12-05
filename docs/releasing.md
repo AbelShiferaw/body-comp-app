@@ -33,7 +33,7 @@ Do these once, in order. Steps marked **(Mac)** run in `~/Developer/body-comp-ap
    gh secret set SUPABASE_ACCESS_TOKEN   # supabase.com/dashboard/account/tokens
    gh secret set SUPABASE_DB_PASSWORD    # Project Settings > Database
    ```
-   Until these are set the workflow skips. By hand instead: `supabase link --project-ref <ref> && supabase db push && supabase functions deploy`.
+   Until these are set the workflow skips. By hand instead: `supabase link --project-ref <ref> && supabase db push --remote && supabase functions deploy`.
 3. Under Authentication > URL Configuration, add the app's redirect URL if sign-in uses magic links or OAuth.
 4. **(Mac)** Store the app config as a secret (only the URL and the **publishable** key, never the secret key):
 

@@ -42,7 +42,7 @@ A client registered with a narrower scope can be fixed in place: GET its `regist
 
 ```bash
 supabase link --project-ref <ref>
-supabase db push                     # includes the beta gate migration
+supabase db push --remote            # includes the beta gate migration
 supabase functions deploy ingest-scan
 ```
 
