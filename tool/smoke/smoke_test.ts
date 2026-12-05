@@ -81,7 +81,7 @@ interface TestUser {
   jwt: string;
 }
 
-const createdUserIds: string[] = [];
+const createdUsers: { id: string; jwt?: string }[] = [];
 
 async function createUser(label: string): Promise<TestUser> {
   const email = `smoke-${runId}-${label}@example.com`;
@@ -94,7 +94,8 @@ async function createUser(label: string): Promise<TestUser> {
   if (created.status !== 200 || typeof id !== "string") {
     throw new Error(`create user ${label}: HTTP ${created.status}`);
   }
-  createdUserIds.push(id);
+  const record: { id: string; jwt?: string } = { id };
+  createdUsers.push(record);
 
   let session = await call("POST", "/auth/v1/token?grant_type=password", {
     body: { email, password },
@@ -122,6 +123,7 @@ async function createUser(label: string): Promise<TestUser> {
   if (session.status !== 200 || typeof jwt !== "string") {
     throw new Error(`sign in ${label}: HTTP ${session.status}`);
   }
+  record.jwt = jwt;
   return { id, jwt };
 }
 
@@ -356,17 +358,29 @@ async function run() {
 }
 
 async function cleanUp() {
-  for (const id of createdUserIds) {
+  for (const user of createdUsers) {
     // Deleting the user cascades to profile, consents, scans and regions.
-    const res = await call("DELETE", `/auth/v1/admin/users/${id}`, {
-      key: secretKey,
-    });
+    let res = await deleteUser(user.id);
     const why = res.status === 200
       ? ""
       : ` ${(res.body as Record<string, unknown> | null)?.["msg"] ?? ""}`;
     check("test user deleted", res.status === 200, `HTTP ${res.status}${why}`);
+    if (res.status !== 200 && user.jwt) {
+      // Never leave a test user behind: remove its scans as the user, then
+      // try again.
+      await call("DELETE", `/rest/v1/scans?user_id=eq.${user.id}`, {
+        jwt: user.jwt,
+      });
+      res = await deleteUser(user.id);
+      console.log(
+        `      cleanup after deleting its scans first: HTTP ${res.status}`,
+      );
+    }
   }
 }
+
+const deleteUser = (id: string) =>
+  call("DELETE", `/auth/v1/admin/users/${id}`, { key: secretKey });
 
 try {
   await run();
