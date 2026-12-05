@@ -64,6 +64,14 @@ jobs:
             (cd "packages/$pkg" && flutter test --run-skipped --tags integration)
           done
           (cd app && flutter test --run-skipped --tags integration)
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.x
+      - name: Post-deploy smoke test, against local Supabase
+        run: |
+          deno fmt --check tool/smoke && deno lint tool/smoke && deno check tool/smoke/smoke_test.ts
+          source tool/local_env.sh
+          deno run --allow-env --allow-net tool/smoke/smoke_test.ts
 
   edge-functions:
     name: Edge functions (Deno fmt, lint, check, tests)
