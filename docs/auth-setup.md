@@ -13,7 +13,7 @@ App ids per flavor (iOS bundle id and Android application id are the same):
 
 ## 1. Database
 
-Push the migrations to the hosted project: `supabase link --project-ref <ref>` then `supabase db push`.
+Push the migrations to the hosted project: `supabase link --project-ref <ref>` then `supabase db push --remote`.
 That adds the profile fields and the `delete_account()` function.
 
 ## 2. Email
