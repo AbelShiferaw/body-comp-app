@@ -34,6 +34,7 @@ Do these once, in order. Steps marked **(Mac)** run in `~/Developer/body-comp-ap
    gh secret set SUPABASE_DB_PASSWORD    # Project Settings > Database
    ```
    Until these are set the workflow skips. By hand instead: `supabase link --project-ref <ref> && supabase db push --remote && supabase functions deploy`.
+   After each deploy the workflow runs `tool/smoke/smoke_test.ts` against the live API: two throwaway users sign in, record consent, add a manual scan through `ingest-scan`, read it back, check that neither can see or change the other's rows, call `join-waitlist`, and are deleted. A failed check fails the run. To check the live API without deploying, run the workflow by hand with **smoke_only**; tick **check_rate_limits** to also check the ingest-scan and join-waitlist limits (about 70 more calls). The same script runs against local Supabase in CI on every PR.
 3. Under Authentication > URL Configuration, add the app's redirect URL if sign-in uses magic links or OAuth.
 4. **(Mac)** Store the app config as a secret (only the URL and the **publishable** key, never the secret key):
 

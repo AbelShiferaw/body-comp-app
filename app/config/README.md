@@ -6,13 +6,20 @@ The app reads its environment from `--dart-define-from-file`. Nothing environmen
 | --- | --- | --- |
 | `<flavor>.example.json` | yes | Template listing every key |
 | `local.json` | no | Local Supabase, written by `tool/local_env.sh` |
+| `hosted.json` | no | The hosted beta project from a simulator, written by `tool/hosted_env.sh` |
 | `development.json`, `staging.json`, `production.json` | no | Hosted Supabase projects |
 
 ```bash
 # Local Supabase
 supabase start && source tool/local_env.sh
 cd app && flutter run --flavor development -t lib/main_development.dart --dart-define-from-file=config/local.json
+
+# Hosted beta project (real accounts and data; needs `supabase login` once)
+tool/hosted_env.sh
+cd app && flutter run --flavor development -t lib/main_development.dart --dart-define-from-file=config/hosted.json
 ```
+
+Against the hosted project, sign-up sends a real confirmation email (Supabase's built-in mailer is rate limited until custom SMTP is set), and BodySpec linking stays hidden unless `BODYSPEC_CLIENT_ID` is added to `hosted.json` by hand.
 
 ## Keys
 

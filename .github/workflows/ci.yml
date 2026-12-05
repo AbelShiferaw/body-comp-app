@@ -64,6 +64,17 @@ jobs:
             (cd "packages/$pkg" && flutter test --run-skipped --tags integration)
           done
           (cd app && flutter test --run-skipped --tags integration)
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.x
+      - name: Post-deploy smoke test, against local Supabase
+        run: |
+          deno fmt --check tool/smoke && deno lint tool/smoke && deno check tool/smoke/smoke_test.ts
+          source tool/local_env.sh
+          SMOKE_RATE_LIMITS=1 deno run --allow-env --allow-net tool/smoke/smoke_test.ts
+      - name: Auth errors (when a step failed)
+        if: failure()
+        run: docker logs "$(docker ps --format '{{.Names}}' | grep '^supabase_auth_')" 2>&1 | grep -iE '"level":"error"|error' | tail -20
 
   edge-functions:
     name: Edge functions (Deno fmt, lint, check, tests)

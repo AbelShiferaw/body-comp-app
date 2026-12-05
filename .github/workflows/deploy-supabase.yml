@@ -6,6 +6,10 @@
 #   SUPABASE_ACCESS_TOKEN  a personal access token (dashboard > Account > Tokens)
 #   SUPABASE_DB_PASSWORD   the project's database password
 # Until they are set, the job says so and skips; nothing is deployed.
+# After a deploy, tool/smoke/smoke_test.ts drives the live API with two
+# throwaway users (sign-in, consent, ingest-scan, read back, row-level
+# security, join-waitlist) and deletes them; a failed check fails the run.
+# A manual run with "smoke_only" checks the live API without deploying.
 # Supabase CLI 3 targets the local database by default: every hosted command
 # passes --remote (and --yes, since CI cannot answer prompts).
 name: Deploy Supabase
@@ -18,7 +22,17 @@ on:
       - "supabase/functions/**"
       - "supabase/config.toml"
       - ".github/workflows/deploy-supabase.yml"
+      - "tool/smoke/**"
   workflow_dispatch:
+    inputs:
+      smoke_only:
+        description: "Only run the smoke test against the live API (deploy nothing)"
+        type: boolean
+        default: false
+      check_rate_limits:
+        description: "Also check the rate limits (about 70 more calls, with throwaway users)"
+        type: boolean
+        default: false
 
 # One deploy at a time, in order; never cancel a migration half way.
 concurrency:
@@ -63,8 +77,32 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
       - name: Apply migrations
-        if: steps.secrets.outputs.ready == 'true'
+        if: steps.secrets.outputs.ready == 'true' && !inputs.smoke_only
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy edge functions
-        if: steps.secrets.outputs.ready == 'true'
+        if: steps.secrets.outputs.ready == 'true' && !inputs.smoke_only
         run: supabase functions deploy --remote="$PROJECT_REF" --yes
+      - uses: denoland/setup-deno@v2
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          deno-version: v2.5.x
+      - name: Smoke test the live API
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          # The keys come from the Management API with the deploy token, so
+          # no extra secret is needed; they are masked in the log.
+          keys=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true")
+          publishable=$(jq -r '(map(select(.type == "publishable"))[0].api_key) // (map(select(.name == "anon"))[0].api_key) // empty' <<<"$keys")
+          secret=$(jq -r '(map(select(.type == "secret"))[0].api_key) // (map(select(.name == "service_role"))[0].api_key) // empty' <<<"$keys")
+          echo "::add-mask::$publishable"
+          echo "::add-mask::$secret"
+          if [ -z "$publishable" ] || [ -z "$secret" ]; then
+            echo "::error::Could not read the project's API keys with SUPABASE_ACCESS_TOKEN."
+            exit 1
+          fi
+          SUPABASE_URL="https://$PROJECT_REF.supabase.co" \
+          SUPABASE_PUBLISHABLE_KEY="$publishable" \
+          SUPABASE_SECRET_KEY="$secret" \
+          SMOKE_RATE_LIMITS="${{ inputs.check_rate_limits && '1' || '' }}" \
+            deno run --allow-env --allow-net tool/smoke/smoke_test.ts
