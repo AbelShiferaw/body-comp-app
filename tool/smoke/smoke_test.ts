@@ -361,7 +361,10 @@ async function cleanUp() {
     const res = await call("DELETE", `/auth/v1/admin/users/${id}`, {
       key: secretKey,
     });
-    check("test user deleted", res.status === 200, `HTTP ${res.status}`);
+    const why = res.status === 200
+      ? ""
+      : ` ${(res.body as Record<string, unknown> | null)?.["msg"] ?? ""}`;
+    check("test user deleted", res.status === 200, `HTTP ${res.status}${why}`);
   }
 }
 
